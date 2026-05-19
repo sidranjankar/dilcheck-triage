@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DilCheck</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f4ee;
+    --ink: #1f2a26;
+    --muted: #6b6760;
+    --line: #e2ddd2;
+    --accent: #2d5d4f;
+    --accent-soft: #e8efe9;
+    --warn: #b34a3a;
+    --warn-soft: #f6e6e1;
+    --amber: #8a6a2a;
+    --amber-soft: #f3ead4;
+  }
+  html, body { background: var(--bg); color: var(--ink); }
+  body { font-family: 'DM Sans', system-ui, sans-serif; }
+  .font-display { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; }
+  .opt {
+    border: 1px solid var(--line);
+    background: #fff;
+    transition: all 0.15s ease;
+  }
+  .opt:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .opt.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .opt.disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+  .progress-fill {
+    background: var(--accent);
+    transition: width 0.3s ease;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    background: var(--line);
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid #fff;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #234a3e; }
+  .btn-primary:disabled { background: #b8c4be; cursor: not-allowed; }
+  .btn-ghost { color: var(--muted); }
+  .btn-ghost:hover { color: var(--ink); }
+  .why-text {
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+  .fade-in { animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .tier-urgent { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+  .tier-soon { background: var(--amber-soft); color: var(--amber); border-color: var(--amber); }
+  .tier-monitor { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+</style>
+</head>
+<body class="min-h-screen">
+<div id="app" class="max-w-xl mx-auto px-5 py-8 md:py-12"></div>
+
+<script>
+/* ============================================================
+   DATA: Questions with options, weights, and educational text
+   ============================================================ */
+// Weight legend per option: 0 = neutral, 1 = low concern, 2 = moderate, 3 = high
+// Each option has a label, weight, and an optional 'flag' tag used by Layer 1.
+
+const QUESTIONS = [
+  {
+    id: 'Q1', section: 1, type: 'multi',
+    text: 'What symptoms do you feel?',
+    why: 'These symptoms can be early warnings of heart strain. Selecting all that apply helps us understand what your body is signaling.',
+    options: [
+      { label: 'Discomfort in chest (pain, heaviness or burning)', w: 3, tag: 'chest' },
+      { label: 'Racing, pounding or irregular heartbeat', w: 2, tag: 'palpitations' },
+      { label: 'Shortness of breath', w: 3, tag: 'sob' },
+      { label: 'Unusual dizziness or lightheadedness', w: 2, tag: 'dizzy' },
+      { label: 'Excessive fatigue', w: 1, tag: 'fatigue' },
+      { label: 'Other(s)', w: 0, tag: 'other' },
+    ],
+  },
+  {
+    id: 'Q2', section: 1, type: 'single',
+    text: 'Are these symptoms happening now?',
+    why: 'Symptoms that are active right now need faster attention than ones that already passed.',
+    options: [
+      { label: 'Yes', w: 3, tag: 'now' },
+      { label: 'They come and go', w: 2, tag: 'intermittent' },
+      { label: 'No', w: 1, tag: 'past' },
+    ],
+  },
+  {
+    id: 'Q3', section: 1, type: 'multi',
+    text: 'Any other accompanying symptoms?',
+    why: 'Pain radiating to the arm or jaw, cold sweating, and vomiting alongside chest discomfort are classic warning signs of a heart attack.',
+    options: [
+      { label: 'Radiating pain to my left arm or both arms', w: 3, tag: 'arm' },
+      { label: 'Radiating pain to my jaw, neck or teeth', w: 3, tag: 'jaw' },
+      { label: 'Vomiting', w: 3, tag: 'vomit' },
+      { label: 'Cold sweating', w: 3, tag: 'sweat' },
+      { label: 'Hands or feet becoming unusually cold', w: 2, tag: 'coldlimbs' },
+      { label: 'Swelling in feet or ankles', w: 2, tag: 'swelling' },
+      { label: 'Frequent burping', w: 0.5, tag: 'burp' },
+      { label: 'None of these', w: 0, tag: 'none', exclusive: true },
+    ],
+  },
+  {
+    id: 'Q4', section: 1, type: 'slider',
+    text: 'How intense is the discomfort?',
+    why: 'Intensity helps us understand how serious the symptoms feel to you. Higher intensity needs faster review.',
+    min: 1, max: 5, defaultVal: 3,
+    leftLabel: 'Mild', rightLabel: 'Intense',
+  },
+  {
+    id: 'Q5', section: 1, type: 'single',
+    text: 'Your current or recent blood pressure?',
+    why: 'Very high or very low blood pressure during symptoms can change how urgent your situation is.',
+    options: [
+      { label: 'Between 90 and 129 systolic', w: 1, tag: 'bp_normal' },
+      { label: 'Between 130 and 159 systolic', w: 2, tag: 'bp_high1' },
+      { label: '160 systolic or above', w: 3, tag: 'bp_high2' },
+      { label: 'Below 90 systolic', w: 3, tag: 'bp_low' },
+      { label: 'I don\'t have access to a BP device', w: 1, tag: 'bp_unknown', skip: true },
+    ],
+  },
+  {
+    id: 'Q6', section: 1, type: 'single',
+    text: 'Your current resting heart rate? (if you have Apple Watch, Galaxy Watch, Fitbit or Garmin)',
+    why: 'A heart beating much faster or slower than normal while you are at rest can be a warning sign worth checking.',
+    options: [
+      { label: '50 – 100 bpm', w: 1, tag: 'hr_normal' },
+      { label: '101 – 120 bpm', w: 2, tag: 'hr_high1' },
+      { label: 'Above 120 bpm', w: 3, tag: 'hr_high2' },
+      { label: 'Below 50 bpm', w: 3, tag: 'hr_low' },
+      { label: 'I don\'t have a smartwatch', w: 1, tag: 'hr_unknown', skip: true },
+    ],
+  },
+  {
+    id: 'Q7', section: 1, type: 'single',
+    text: 'When did this start?',
+    why: 'Recent and sudden symptoms are usually treated more urgently than ones that have been going on for a while.',
+    options: [
+      { label: 'Started in the last 1 hour', w: 3, tag: 'onset_hour' },
+      { label: 'Started earlier today', w: 3, tag: 'onset_today' },
+      { label: 'Started days ago', w: 2, tag: 'onset_days' },
+      { label: 'Started weeks ago', w: 1, tag: 'onset_weeks' },
+    ],
+  },
+  {
+    id: 'Q8', section: 1, type: 'single',
+    text: 'How are you feeling now?',
+    why: 'A worsening trend matters more than a single snapshot. Getting worse is a stronger signal than feeling the same.',
+    options: [
+      { label: 'Getting noticeably worse', w: 3, tag: 'worse' },
+      { label: 'About the same', w: 2, tag: 'same' },
+      { label: 'Getting slightly better', w: 1, tag: 'sl_better' },
+      { label: 'Much better — symptoms nearly gone', w: 0, tag: 'better' },
+    ],
+  },
+  {
+    id: 'Q9', section: 1, type: 'single',
+    text: 'What brings on the discomfort?',
+    why: 'Symptoms during rest or while lying down can be more concerning than those only with heavy effort.',
+    options: [
+      { label: 'Walking, climbing stairs or routine physical work', w: 2, tag: 'effort_mild' },
+      { label: 'Exercising', w: 2, tag: 'effort_exercise' },
+      { label: 'When laying down or sleeping', w: 3, tag: 'rest_lying' },
+      { label: 'Symptoms occur even at rest', w: 3, tag: 'rest' },
+      { label: 'Stress or anxiety', w: 0.5, tag: 'stress' },
+      { label: 'After eating', w: 0.5, tag: 'eating' },
+      { label: 'Other(s)', w: 0, tag: 'other' },
+    ],
+  },
+  {
+    id: 'Q10', section: 1, type: 'single',
+    text: 'Do your symptoms improve after at least 5 minutes of rest?',
+    why: 'Discomfort that does not ease with rest is often more concerning than discomfort that goes away when you stop moving.',
+    options: [
+      { label: 'Yes', w: 1, tag: 'rest_yes' },
+      { label: 'No', w: 3, tag: 'rest_no' },
+      { label: 'Not sure', w: 2, tag: 'rest_unsure', skip: true },
+    ],
+  },
+
+  // Section 2
+  {
+    id: 'Q11', section: 2, type: 'single',
+    text: 'How old are you?',
+    why: 'Heart disease risk naturally rises with age. This helps us calibrate your background risk.',
+    options: [
+      { label: 'Under 35', w: 0 },
+      { label: '35 – 45', w: 1 },
+      { label: '46 – 55', w: 2 },
+      { label: '56 – 65', w: 2 },
+      { label: 'Above 65', w: 3 },
+    ],
+  },
+  {
+    id: 'Q12', section: 2, type: 'single',
+    text: 'What is your biological sex?',
+    why: 'Heart disease shows up differently in men and women, and some risk factors apply only to one. This helps us ask the right follow-ups.',
+    options: [
+      { label: 'Male', w: 0 },
+      { label: 'Female', w: 0 },
+      { label: 'Prefer not to say', w: 0, skip: true },
+    ],
+  },
+  {
+    id: 'Q13', section: 2, type: 'single',
+    text: 'Your waist size?',
+    why: 'Fat around the waist is more strongly linked to heart risk than overall weight. A larger waist usually means higher risk.',
+    dynamic: true, // threshold changes by sex
+  },
+  {
+    id: 'Q14', section: 2, type: 'multi',
+    text: 'Do you have any of these conditions?',
+    why: 'These conditions put extra strain on the heart and blood vessels over time. Tell us all that apply.',
+    options: [
+      { label: 'Diabetes', w: 2, tag: 'diabetes' },
+      { label: 'High blood pressure', w: 2, tag: 'htn' },
+      { label: 'High cholesterol', w: 1, tag: 'chol' },
+      { label: 'Kidney disease', w: 2, tag: 'kidney' },
+      { label: 'Liver disease', w: 1, tag: 'liver' },
+      { label: 'Lung disease', w: 2, tag: 'lung' },
+      { label: 'Thyroid problem', w: 1, tag: 'thyroid' },
+      { label: 'PCOS', w: 1, tag: 'pcos', femaleOnly: true },
+      { label: 'Menopause before age 40', w: 2, tag: 'earlymeno', femaleOnly: true },
+      { label: 'I had gestational diabetes', w: 2, tag: 'gdm', femaleOnly: true },
+      { label: 'None of these', w: 0, tag: 'none', exclusive: true },
+    ],
+  },
+  {
+    id: 'Q15', section: 2, type: 'single',
+    text: 'Have you ever been diagnosed with a heart condition or had a heart procedure?',
+    why: 'A past heart issue or procedure means your heart needs closer attention when new symptoms appear.',
+    options: [
+      { label: 'Yes — diagnosed with heart condition (angina, heart failure, valve disease)', w: 3, tag: 'dx' },
+      { label: 'Yes — had an angioplasty (PCI)', w: 3, tag: 'pci' },
+      { label: 'Yes — had a bypass surgery (CABG)', w: 3, tag: 'cabg' },
+      { label: 'Yes — had an aortic valve implantation (TAVI)', w: 3, tag: 'tavi' },
+      { label: 'No previous heart condition or procedure', w: 0, tag: 'none' },
+    ],
+  },
+  {
+    id: 'Q16', section: 2, type: 'single',
+    text: 'Has a parent or sibling been diagnosed with heart disease, had a heart attack, or died of heart disease?',
+    why: 'Heart disease in close family members — especially before age 60 — raises your background risk.',
+    options: [
+      { label: 'Yes — before age 50', w: 3 },
+      { label: 'Yes — between ages 50 and 60', w: 2 },
+      { label: 'Yes — after age 60', w: 0.5 },
+      { label: 'No', w: 0 },
+      { label: 'I don\'t know / not sure', w: 0, skip: true },
+    ],
+  },
+
+  // Section 3
+  {
+    id: 'Q17', section: 3, type: 'single',
+    text: 'Do you consume tobacco in any form?',
+    why: 'Tobacco — smoked or chewed — damages blood vessels and is one of the strongest controllable risk factors for heart disease.',
+    options: [
+      { label: 'I smoke cigarettes', w: 3 },
+      { label: 'I smoke beedis', w: 3 },
+      { label: 'I smoke hookah or e-cigarettes', w: 2 },
+      { label: 'I chew tobacco (gutka, pan masala, khaini)', w: 2 },
+      { label: 'I do not consume tobacco', w: 0 },
+    ],
+  },
+  {
+    id: 'Q18', section: 3, type: 'single',
+    text: 'Do you consume alcohol?',
+    why: 'Frequent or heavy drinking raises blood pressure and weakens the heart muscle over time.',
+    options: [
+      { label: 'Only on special occasions', w: 0 },
+      { label: 'Regularly on weekends', w: 1 },
+      { label: 'Daily — moderate amounts', w: 2 },
+      { label: 'Daily — heavy drinking or weekend binges', w: 3 },
+      { label: 'Never', w: 0 },
+    ],
+  },
+  {
+    id: 'Q19', section: 3, type: 'single',
+    text: 'Do you live or work in a heavily polluted area?',
+    why: 'Long-term exposure to polluted air — outdoor or indoor smoke — is a known driver of heart and blood vessel disease.',
+    options: [
+      { label: 'Yes — heavy outdoor pollution (Delhi NCR or similar)', w: 3 },
+      { label: 'Yes — indoor cooking smoke (wood, coal, kerosene)', w: 3 },
+      { label: 'Yes — dusty or smoky workplace', w: 2 },
+      { label: 'No significant exposure', w: 0 },
+    ],
+  },
+  {
+    id: 'Q20', section: 3, type: 'single',
+    text: 'How would you describe your usual diet?',
+    why: 'Diet shapes blood pressure, cholesterol and weight — the three biggest dials we have for heart risk.',
+    options: [
+      { label: 'Mostly home-cooked veggies, dal and whole grains', w: 0 },
+      { label: 'Mix of home and outside food', w: 0.5 },
+      { label: 'Frequent fast food or packaged snacks', w: 2 },
+      { label: 'I don\'t eat well', w: 3 },
+    ],
+  },
+  {
+    id: 'Q21', section: 3, type: 'multi',
+    text: 'Which of the following are true about your sleep?',
+    why: 'Poor sleep and loud snoring (a sign of sleep apnea) are linked to higher blood pressure and heart strain.',
+    options: [
+      { label: 'I snore loudly', w: 2 },
+      { label: 'I usually get under 6 hours of sleep', w: 2 },
+      { label: 'I get around 8 hours of sleep daily', w: 0 },
+      { label: 'I wake up tired', w: 0.5 },
+      { label: 'I feel sleepy during the day', w: 0.5 },
+    ],
+  },
+
+  // Section 4 (Mental Health)
+  {
+    id: 'Q22', section: 4, type: 'single',
+    text: 'How would you describe your current stress levels?',
+    why: 'Long-term stress raises blood pressure, disturbs sleep and increases heart attack risk.',
+    options: [
+      { label: 'Constantly overwhelmed', w: 3 },
+      { label: 'High stress on most days', w: 2 },
+      { label: 'Moderate / manageable stress', w: 0.5 },
+      { label: 'Minimal stress', w: 0 },
+    ],
+  },
+
+  // Section 5 (Functional Capacity)
+  {
+    id: 'Q23', section: 5, type: 'single',
+    text: 'Do you feel unusually tired, pale or breathless without much physical effort?',
+    why: 'Feeling drained from light activity can be an early sign that the heart is not pumping efficiently.',
+    options: [
+      { label: 'Yes, often', w: 3 },
+      { label: 'Sometimes', w: 2 },
+      { label: 'Rarely', w: 1 },
+      { label: 'No, I feel normal', w: 0 },
+    ],
+  },
+  {
+    id: 'Q24', section: 5, type: 'single',
+    text: 'Can you climb 2 flights of stairs without stopping to rest?',
+    why: 'Climbing stairs is a simple, reliable check of how well your heart and lungs handle exertion.',
+    options: [
+      { label: 'Yes, easily', w: 0 },
+      { label: 'Yes, but slowly', w: 1 },
+      { label: 'Yes, but I am breathless at the top', w: 2 },
+      { label: 'No — I have to stop to catch my breath', w: 3 },
+      { label: 'I am not sure', w: 1, skip: true },
+    ],
+  },
+  {
+    id: 'Q25', section: 5, type: 'single',
+    text: 'Has your ability to walk or exert reduced in the last few months?',
+    why: 'A drop in stamina over weeks or months can be an early warning sign worth checking.',
+    options: [
+      { label: 'No, same as before', w: 0 },
+      { label: 'Slightly less', w: 1 },
+      { label: 'Noticeably less', w: 3 },
+      { label: 'I am not normally active', w: 1 },
+    ],
+  },
+  {
+    id: 'Q26', section: 5, type: 'single',
+    text: 'Which best describes your physical activity level?',
+    why: 'Regular movement is one of the strongest ways to protect your heart. Inactivity is itself a risk factor.',
+    options: [
+      { label: 'I stay physically active most days (walking, exercise, sports, or active work)', w: 0 },
+      { label: 'I do light physical activity occasionally', w: 1 },
+      { label: 'My work involves regular physical effort or long hours on my feet', w: 0 },
+      { label: 'I spend most of my day sitting and get very little physical activity', w: 3 },
+    ],
+  },
+
+  // Section 6 (Distance)
+  {
+    id: 'Q27', section: 6, type: 'single',
+    text: 'How far are you from the nearest hospital or emergency room?',
+    why: 'Knowing how quickly you can reach care helps us decide how cautious to be with our recommendation.',
+    options: [
+      { label: 'Within 10–15 minutes', w: 0 },
+      { label: 'More than 30 minutes away', w: 2 },
+      { label: 'I live in a village without specialised care nearby', w: 3 },
+      { label: 'I don\'t know', w: 1, skip: true },
+    ],
+  },
+];
+
+const SECTION_NAMES = {
+  1: 'Symptoms',
+  2: 'About you',
+  3: 'Lifestyle',
+  4: 'Mental health',
+  5: 'Daily activity',
+  6: 'Access to care',
+};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  screen: 'welcome', // welcome | question | er_warning | result
+  qIndex: 0,
+  answers: {}, // { Q1: [tag,tag], Q2: tag, Q4: number }
+  erWarningSeen: false,
+};
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function getQuestion(idx) {
+  // Build dynamic Q13 based on Q12
+  const q = { ...QUESTIONS[idx] };
+  if (q.id === 'Q13') {
+    const sex = state.answers.Q12;
+    const threshold = (sex === 'Female') ? '80cm' : '90cm';
+    q.options = [
+      { label: `Above ${threshold}`, w: 3 },
+      { label: `Around ${threshold}`, w: 2 },
+      { label: `Clearly below ${threshold}`, w: 0 },
+      { label: 'Not sure', w: 1, skip: true },
+    ];
+  }
+  if (q.id === 'Q14') {
+    const sex = state.answers.Q12;
+    q.options = q.options.filter(o => !o.femaleOnly || sex === 'Female');
+  }
+  return q;
+}
+
+function isAnswered(qid) {
+  const q = QUESTIONS.find(q => q.id === qid);
+  const a = state.answers[qid];
+  if (q.type === 'multi') return Array.isArray(a) && a.length > 0;
+  if (q.type === 'slider') return typeof a === 'number';
+  return typeof a === 'string' && a.length > 0;
+}
+
+function getOpt(qid, label) {
+  const q = getQuestion(QUESTIONS.findIndex(x => x.id === qid));
+  return q.options ? q.options.find(o => o.label === label) : null;
+}
+
+/* ============================================================
+   SCORING
+   ============================================================ */
+// Layer 1 — Red flags (immediate ER warning)
+function evaluateRedFlags() {
+  const a = state.answers;
+  const flags = [];
+  const Q1 = a.Q1 || [];
+  const Q3 = a.Q3 || [];
+
+  const hasChest = Q1.includes('chest');
+  const hasSOB = Q1.includes('sob');
+  const hasDizzy = Q1.includes('dizzy');
+
+  const hasArm = Q3.includes('arm');
+  const hasJaw = Q3.includes('jaw');
+  const hasSweat = Q3.includes('sweat');
+
+  const atRest = a.Q9 === 'rest';
+  const noReliefAtRest = a.Q10 === 'rest_no';
+
+  // 5 rules (rule 6 removed per spec).
+  if (hasChest && (hasSweat || hasArm || hasJaw)) {
+    flags.push('You are experiencing chest discomfort along with cold sweating or pain radiating to your arm, jaw, or neck.');
+  }
+  if (hasChest && (hasSOB || hasDizzy) && atRest && noReliefAtRest) {
+    flags.push('You are experiencing chest discomfort with shortness of breath or dizziness that occurs at rest and does not improve with rest.');
+  }
+  if (hasChest && a.Q5 === 'bp_low') {
+    flags.push('You are experiencing chest discomfort while your blood pressure is very low (below 90 systolic).');
+  }
+  if (hasChest && a.Q6 === 'hr_high2') {
+    flags.push('You are experiencing chest discomfort while your heart rate is above 120 beats per minute.');
+  }
+  if (hasChest && a.Q6 === 'hr_low' && hasDizzy) {
+    flags.push('You are experiencing chest discomfort together with a very slow heart rate and dizziness.');
+  }
+
+  return flags;
+}
+
+// Sum the score contribution for a question. Returns { sum, max, items }
+// items is a list of { label, weight, qid } for highlighting reasons.
+function scoreQuestion(qid) {
+  const a = state.answers[qid];
+  const qIdx = QUESTIONS.findIndex(q => q.id === qid);
+  const q = getQuestion(qIdx);
+  const items = [];
+
+  if (q.type === 'slider') {
+    const val = typeof a === 'number' ? a : 0;
+    // Linear: 0.6 per unit. val=1 → 0.6, val=5 → 3.0.
+    const w = Number((val * 0.6).toFixed(2));
+    if (val >= 4) items.push({ label: `Pain intensity ${val}/5`, weight: w, qid });
+    return { sum: w, max: 3, items };
+  }
+
+  if (q.type === 'multi') {
+    const tags = Array.isArray(a) ? a : [];
+    let sum = 0;
+    // Sum top 2 highest weighted selected options to avoid runaway scores
+    const selectedOpts = (q.options || []).filter(o =>
+      tags.includes(o.tag || o.label)
+    );
+    selectedOpts.sort((x, y) => y.w - x.w);
+    const counted = selectedOpts.slice(0, 2);
+    counted.forEach(o => {
+      sum += o.w;
+      if (o.w >= 2) items.push({ label: o.label, weight: o.w, qid });
+    });
+    // Max = sum of top-2 highest weights across all options
+    const sortedAll = [...(q.options || [])].sort((x, y) => y.w - x.w);
+    const max = (sortedAll[0]?.w || 0) + (sortedAll[1]?.w || 0);
+    return { sum, max, items };
+  }
+
+  // single
+  const opt = (q.options || []).find(o => (o.tag || o.label) === a);
+  // If the user picked a "no data" option (not sure / I don't know / no device),
+  // exclude this question from normalization entirely so it doesn't deflate
+  // the overall percentage.
+  if (opt && opt.skip) return { sum: 0, max: 0, items: [] };
+  const max = Math.max(...(q.options || []).filter(o => !o.skip).map(o => o.w), 0);
+  if (!opt) return { sum: 0, max, items: [] };
+  if (opt.w >= 2) items.push({ label: opt.label, weight: opt.w, qid });
+  return { sum: opt.w, max, items };
+}
+
+// Layer 2 — Acute risk: Section 1 + (Q14,Q15,Q16) + (Q17,Q18) + Section 5 except Q27
+const ACUTE_QS = ['Q1','Q2','Q3','Q4','Q5','Q6','Q7','Q8','Q9','Q10',
+                  'Q14','Q15','Q16','Q17','Q18','Q23','Q24','Q25'];
+
+// Layer 3 — Chronic risk: (Q11,Q12,Q13,Q14,Q15,Q16) + Section 3 + Section 4 + Q27
+// Note: Q28 (distance to hospital) is handled separately as a flat penalty on
+// the overall score rather than as part of the chronic normalisation.
+const CHRONIC_QS = ['Q11','Q12','Q13','Q14','Q15','Q16',
+                    'Q17','Q18','Q19','Q20','Q21',
+                    'Q22','Q26'];
+
+// Distance penalty — added directly to the overall score after blending.
+// "Within 10–15 minutes" and "I don't know" contribute 0.
+function computeDistancePenalty() {
+  const a = state.answers.Q27;
+  if (a === 'More than 30 minutes away') return 0.5;
+  if (a === 'I live in a village without specialised care nearby') return 1.0;
+  return 0;
+}
+
+// Acute modifier — flat additive bump on the normalised acute score.
+// Q11 (age) 56–65 or Above 65 raises acute pre-test probability of MI;
+// Q22 "Constantly overwhelmed" is a documented acute trigger for cardiac
+// events (Takotsubo, demand ischemia, plaque rupture). These factors are
+// otherwise only in chronic, so this surfaces their acute relevance.
+function computeAcuteModifier() {
+  let mod = 0;
+  if (state.answers.Q11 === '56 – 65') mod += 0.5;
+  if (state.answers.Q11 === 'Above 65') mod += 1.0;
+  if (state.answers.Q22 === 'Constantly overwhelmed') mod += 0.5;
+  return mod;
+}
+
+function computeScores() {
+  let acuteSum = 0, acuteMax = 0;
+  let chronicSum = 0, chronicMax = 0;
+  const acuteItems = [];
+  const chronicItems = [];
+
+  ACUTE_QS.forEach(qid => {
+    const { sum, max, items } = scoreQuestion(qid);
+    acuteSum += sum;
+    acuteMax += max;
+    acuteItems.push(...items);
+  });
+
+  CHRONIC_QS.forEach(qid => {
+    const { sum, max, items } = scoreQuestion(qid);
+    chronicSum += sum;
+    chronicMax += max;
+    chronicItems.push(...items);
+  });
+
+  const acuteRaw = acuteMax > 0 ? (acuteSum / acuteMax) * 10 : 0;
+  const acute = Math.min(acuteRaw + computeAcuteModifier(), 10);
+  const chronic = chronicMax > 0 ? (chronicSum / chronicMax) * 10 : 0;
+  const distancePenalty = computeDistancePenalty();
+  // Overall = 0.9 × acute + 0.1 × chronic + distance penalty, capped at 10.
+  const rawOverall = 0.9 * acute + 0.1 * chronic + distancePenalty;
+  const overall = Math.min(rawOverall, 10);
+
+  return {
+    acute: Number(acute.toFixed(1)),
+    chronic: Number(chronic.toFixed(1)),
+    distancePenalty,
+    overall: Number(overall.toFixed(1)),
+    acuteItems,
+    chronicItems,
+  };
+}
+
+function getTier(score, redFlags) {
+  if (redFlags.length > 0) return 'urgent';
+  if (score > 8) return 'urgent';
+  if (score > 5) return 'soon';
+  return 'monitor';
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+const app = document.getElementById('app');
+
+function render() {
+  if (state.screen === 'welcome') return renderWelcome();
+  if (state.screen === 'er_warning') return renderErWarning();
+  if (state.screen === 'result') return renderResult();
+  return renderQuestion();
+}
+
+function renderWelcome() {
+  app.innerHTML = `
+    <div class="fade-in pt-8 md:pt-16">
+      <div class="mb-2 text-xs tracking-[0.3em] uppercase" style="color: var(--muted)">Pre-consultation triage</div>
+      <h1 class="font-display text-6xl md:text-7xl leading-none mb-6" style="color: var(--accent)">
+        DilCheck
+      </h1>
+      <p class="text-base md:text-lg leading-relaxed mb-10" style="color: var(--ink)">
+        This tool does not diagnose heart disease. It helps identify symptoms that may require urgent medical attention.
+      </p>
+      <div class="border-t pt-6 mb-10" style="border-color: var(--line)">
+        <div class="text-sm" style="color: var(--muted)">
+          27 short questions · about 4 minutes · no data is stored
+        </div>
+      </div>
+      <button id="start" class="btn-primary px-8 py-3 rounded-full font-medium text-base">
+        Begin assessment →
+      </button>
+    </div>
+  `;
+  document.getElementById('start').onclick = () => {
+    state.screen = 'question';
+    state.qIndex = 0;
+    state.erWarningSeen = false;
+    render();
+  };
+}
+
+function renderErWarning() {
+  const flags = evaluateRedFlags();
+  app.innerHTML = `
+    <div class="fade-in">
+      <div class="mb-2 text-xs tracking-[0.3em] uppercase" style="color: var(--warn)">Important — please read</div>
+      <h1 class="font-display text-4xl md:text-5xl leading-tight mb-4" style="color: var(--warn)">
+        Your symptoms need immediate attention
+      </h1>
+      <p class="text-lg leading-relaxed mb-8" style="color: var(--ink)">
+        Based on what you have shared so far, you should <strong>seek emergency care immediately</strong>. Do not wait to finish this assessment.
+      </p>
+
+      <div class="border rounded-2xl p-5 mb-8" style="background: var(--warn-soft); border-color: var(--warn)">
+        <div class="text-xs uppercase tracking-[0.2em] mb-3" style="color: var(--warn)">Critical signals in your responses</div>
+        <ul class="space-y-2">
+          ${flags.map(f => `
+            <li class="flex items-start gap-3 text-sm" style="color: var(--ink)">
+              <span class="mt-2 w-1 h-1 rounded-full flex-shrink-0" style="background: var(--warn)"></span>
+              <span>${escapeHtml(f)}</span>
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+
+      <p class="text-sm mb-8" style="color: var(--muted)">
+        If you would still like to complete the rest of the questionnaire for a full picture, you can — but please do not delay getting help.
+      </p>
+
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button id="continue-assess" class="btn-primary px-6 py-3 rounded-full font-medium text-sm">
+          Continue assessment
+        </button>
+        <button id="start-over" class="px-6 py-3 rounded-full font-medium text-sm border" style="border-color: var(--line); color: var(--ink); background: #fff">
+          Start over
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('continue-assess').onclick = () => {
+    state.qIndex++;
+    state.screen = 'question';
+    render();
+  };
+  document.getElementById('start-over').onclick = () => {
+    state.screen = 'welcome';
+    state.qIndex = 0;
+    state.answers = {};
+    state.erWarningSeen = false;
+    render();
+  };
+}
+
+function renderQuestion() {
+  const q = getQuestion(state.qIndex);
+  const total = QUESTIONS.length;
+  const idx = state.qIndex;
+  const progress = ((idx) / total) * 100;
+  const sectionName = SECTION_NAMES[q.section];
+
+  let inputHtml = '';
+  if (q.type === 'slider') {
+    const val = state.answers[q.id] ?? q.defaultVal;
+    inputHtml = `
+      <div class="mt-8">
+        <input type="range" min="${q.min}" max="${q.max}" value="${val}" id="slider" class="w-full">
+        <div class="flex justify-between mt-3 text-sm" style="color: var(--muted)">
+          <span>${q.leftLabel} (${q.min})</span>
+          <span class="font-display text-2xl" style="color: var(--accent)">${val}</span>
+          <span>${q.rightLabel} (${q.max})</span>
+        </div>
+      </div>
+    `;
+  } else {
+    const selected = state.answers[q.id];
+    // For multi-select questions with an exclusive option (e.g. Q27's "I
+    // don't get much physical activity"), if that exclusive option is
+    // currently selected, all other options become unselectable.
+    const selectedMulti = Array.isArray(selected) ? selected : [];
+    const exclusiveActive = q.type === 'multi' && (q.options || []).some(o =>
+      o.exclusive && selectedMulti.includes(o.tag || o.label)
+    );
+    inputHtml = `
+      <div class="mt-6 space-y-2">
+        ${q.options.map(opt => {
+          const key = opt.tag || opt.label;
+          const isSel = q.type === 'multi'
+            ? selectedMulti.includes(key)
+            : selected === key;
+          const isDisabled = exclusiveActive && !opt.exclusive;
+          return `
+            <button data-key="${escapeHtml(key)}" class="opt option-btn w-full text-left px-4 py-3 rounded-lg ${isSel ? 'selected' : ''} ${isDisabled ? 'disabled' : ''}">
+              ${escapeHtml(opt.label)}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  app.innerHTML = `
+    <div class="fade-in">
+      <!-- progress -->
+      <div class="mb-8">
+        <div class="flex items-center justify-between mb-2 text-xs" style="color: var(--muted)">
+          <span class="tracking-[0.2em] uppercase">${sectionName}</span>
+          <span>${idx + 1} / ${total}</span>
+        </div>
+        <div class="h-1 rounded-full" style="background: var(--line)">
+          <div class="progress-fill h-1 rounded-full" style="width: ${progress}%"></div>
+        </div>
+      </div>
+
+      <!-- question -->
+      <h2 class="font-display text-2xl md:text-3xl leading-tight mb-4" style="color: var(--ink)">
+        ${escapeHtml(q.text)}
+      </h2>
+      ${q.type === 'multi' ? `<div class="text-xs mb-2" style="color: var(--muted)">Select all that apply</div>` : ''}
+
+      ${inputHtml}
+
+      <!-- why -->
+      <div class="why-text mt-8 pt-5 border-t" style="border-color: var(--line)">
+        <span class="font-display italic" style="color: var(--accent)">Why we ask: </span>
+        ${escapeHtml(q.why)}
+      </div>
+
+      <!-- navigation -->
+      <div class="mt-10 flex items-center justify-between">
+        <button id="back" class="btn-ghost text-sm font-medium ${idx === 0 ? 'invisible' : ''}">
+          ← Back
+        </button>
+        <button id="next" class="btn-primary px-6 py-2.5 rounded-full font-medium text-sm" ${isAnswered(q.id) ? '' : 'disabled'}>
+          ${idx === total - 1 ? 'See result' : 'Next →'}
+        </button>
+      </div>
+    </div>
+  `;
+
+  // Wire up
+  if (q.type === 'slider') {
+    const slider = document.getElementById('slider');
+    state.answers[q.id] = state.answers[q.id] ?? q.defaultVal;
+    slider.oninput = (e) => {
+      state.answers[q.id] = Number(e.target.value);
+      renderQuestion();
+    };
+  } else {
+    document.querySelectorAll('.option-btn').forEach(btn => {
+      btn.onclick = () => {
+        const key = btn.dataset.key;
+        const opt = q.options.find(o => (o.tag || o.label) === key);
+        if (q.type === 'single') {
+          state.answers[q.id] = key;
+          renderQuestion();
+        } else {
+          let arr = state.answers[q.id] || [];
+          if (opt && opt.exclusive) {
+            arr = arr.includes(key) ? [] : [key];
+          } else {
+            if (arr.includes(key)) {
+              arr = arr.filter(k => k !== key);
+            } else {
+              // remove any exclusive
+              const excl = q.options.filter(o => o.exclusive).map(o => o.tag || o.label);
+              arr = arr.filter(k => !excl.includes(k));
+              arr.push(key);
+            }
+          }
+          state.answers[q.id] = arr;
+          renderQuestion();
+        }
+      };
+    });
+  }
+
+  document.getElementById('back').onclick = () => {
+    if (state.qIndex > 0) {
+      state.qIndex--;
+      render();
+    }
+  };
+  document.getElementById('next').onclick = () => {
+    if (!isAnswered(q.id)) return;
+    if (state.qIndex < total - 1) {
+      // Premature ER warning: after completing Section 1 (Q10), check Layer 1.
+      // If a red flag fires and we haven't shown the warning yet, interrupt.
+      if (q.id === 'Q10' && !state.erWarningSeen) {
+        const flags = evaluateRedFlags();
+        if (flags.length > 0) {
+          state.erWarningSeen = true;
+          state.screen = 'er_warning';
+          render();
+          return;
+        }
+      }
+      state.qIndex++;
+      render();
+    } else {
+      state.screen = 'result';
+      render();
+    }
+  };
+}
+
+function renderResult() {
+  const redFlags = evaluateRedFlags();
+  const scores = computeScores();
+  const tier = getTier(scores.overall, redFlags);
+
+  const tierContent = {
+    urgent: {
+      label: 'Urgent consultation',
+      title: redFlags.length > 0
+        ? 'Your symptoms suggest you should seek emergency care now'
+        : 'Your overall risk is high — please see a doctor without delay',
+      action: 'Seek emergency care immediately.',
+      cls: 'tier-urgent',
+    },
+    soon: {
+      label: 'Consult a doctor in 24 – 48 hours',
+      title: 'Your responses suggest you should see a doctor soon',
+      action: 'Consult a doctor within 24–48 hours. Seek emergency care if symptoms worsen.',
+      cls: 'tier-soon',
+    },
+    monitor: {
+      label: 'Home monitoring',
+      title: 'Your responses suggest home monitoring for now',
+      action: 'Keep an eye on how you feel. If your symptoms get worse, become more frequent, or new symptoms appear — repeat this check or consult a doctor. Continue any medication or routine your doctor has already advised.',
+      cls: 'tier-monitor',
+    },
+  }[tier];
+
+  // The result page now shows only critical signals (Layer 1 red flags) as
+  // additional context — the scoring-derived items have been removed per spec.
+  const findingsHtml = '';
+
+  // Score bar
+  const overall = scores.overall;
+  const scoreColor = tier === 'urgent' ? 'var(--warn)' : tier === 'soon' ? 'var(--amber)' : 'var(--accent)';
+  const hasRedFlags = redFlags.length > 0;
+
+  // When red flags fire, lead with the action and the critical signals.
+  // The numeric score is shown afterwards as supporting context — it can be
+  // low even when red flags trigger urgency, and we don't want that to feel
+  // contradictory.
+  const criticalSignalsHtml = hasRedFlags ? `
+    <div class="border rounded-2xl p-5 mb-8" style="background: var(--warn-soft); border-color: var(--warn)">
+      <div class="text-xs uppercase tracking-[0.2em] mb-3" style="color: var(--warn)">Critical signals in your responses</div>
+      <ul class="space-y-2">
+        ${redFlags.map(f => `
+          <li class="flex items-start gap-3 text-sm" style="color: var(--ink)">
+            <span class="mt-2 w-1 h-1 rounded-full flex-shrink-0" style="background: var(--warn)"></span>
+            <span>${escapeHtml(f)}</span>
+          </li>
+        `).join('')}
+      </ul>
+    </div>
+  ` : '';
+
+  const actionHtml = `
+    <div class="mb-2">
+      <div class="text-xs uppercase tracking-[0.2em] mb-2" style="color: var(--muted)">What to do next</div>
+      <p class="${hasRedFlags ? 'text-lg' : 'text-base'} leading-relaxed" style="color: var(--ink)">${escapeHtml(tierContent.action)}</p>
+    </div>
+  `;
+
+  const scoreHtml = `
+    <div class="${hasRedFlags ? 'mt-10 pt-8 border-t' : 'mb-8'}" ${hasRedFlags ? 'style="border-color: var(--line)"' : ''}>
+      ${hasRedFlags ? `<div class="text-xs uppercase tracking-[0.2em] mb-3" style="color: var(--muted)">Risk score (for reference)</div>` : ''}
+      <div class="flex items-end justify-between mb-3">
+        <div>
+          ${!hasRedFlags ? `<div class="text-xs uppercase tracking-[0.2em] mb-1" style="color: var(--muted)">Overall risk score</div>` : ''}
+          <div class="font-display ${hasRedFlags ? 'text-3xl' : 'text-5xl'}" style="color: ${scoreColor}">${overall.toFixed(1)}<span class="${hasRedFlags ? 'text-lg' : 'text-2xl'}" style="color: var(--muted)">/10</span></div>
+        </div>
+        <div class="text-right text-sm" style="color: var(--muted)">
+          <div>Acute: <span style="color: var(--ink)">${scores.acute.toFixed(1)}</span></div>
+          <div>Chronic: <span style="color: var(--ink)">${scores.chronic.toFixed(1)}</span></div>
+          ${scores.distancePenalty > 0 ? `<div>Distance: <span style="color: var(--ink)">+${scores.distancePenalty.toFixed(1)}</span></div>` : ''}
+        </div>
+      </div>
+      <div class="h-2 rounded-full relative" style="background: var(--line)">
+        <div class="h-2 rounded-full" style="width: ${overall * 10}%; background: ${scoreColor}"></div>
+        <div class="absolute top-0 h-2 w-px" style="left: 50%; background: rgba(0,0,0,0.2)"></div>
+        <div class="absolute top-0 h-2 w-px" style="left: 80%; background: rgba(0,0,0,0.2)"></div>
+      </div>
+      <div class="flex text-[10px] uppercase tracking-wider mt-1.5" style="color: var(--muted)">
+        <span style="width: 50%">Monitor</span>
+        <span style="width: 30%">See doctor soon</span>
+        <span>Urgent</span>
+      </div>
+      ${hasRedFlags ? `<p class="text-xs mt-3" style="color: var(--muted)">Your overall risk score may look moderate, but the critical signals above mean you should still seek emergency care immediately.</p>` : ''}
+    </div>
+  `;
+
+  app.innerHTML = `
+    <div class="fade-in">
+      <div class="mb-2 text-xs tracking-[0.3em] uppercase" style="color: var(--muted)">Result</div>
+
+      <!-- tier banner -->
+      <div class="${tierContent.cls} border rounded-2xl p-5 mb-8">
+        <div class="text-xs uppercase tracking-[0.2em] mb-1 opacity-80">${tierContent.label}</div>
+        <div class="font-display text-2xl md:text-3xl leading-tight">${tierContent.title}</div>
+      </div>
+
+      ${hasRedFlags
+        ? criticalSignalsHtml + actionHtml + scoreHtml
+        : scoreHtml + actionHtml}
+
+      ${findingsHtml}
+
+      <!-- disclaimer -->
+      <div class="mt-10 pt-6 border-t text-xs leading-relaxed" style="border-color: var(--line); color: var(--muted)">
+        DilCheck is a triage tool, not a diagnosis. It does not provide medical or medicinal advice. Only a qualified doctor can evaluate your condition.
+      </div>
+
+      <div class="mt-8 flex gap-3">
+        <button id="restart" class="btn-ghost text-sm font-medium">← Start over</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('restart').onclick = () => {
+    state.screen = 'welcome';
+    state.qIndex = 0;
+    state.answers = {};
+    state.erWarningSeen = false;
+    render();
+  };
+}
+
+/* ============================================================
+   UTILS
+   ============================================================ */
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+render();
+</script>
+</body>
+</html>
