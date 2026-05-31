@@ -1,1038 +1,722 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DilCheck</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dilcheck</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display:wght@400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
-  :root {
-    --bg: #f7f4ee;
-    --ink: #1f2a26;
-    --muted: #6b6760;
-    --line: #e2ddd2;
-    --accent: #2d5d4f;
-    --accent-soft: #e8efe9;
-    --warn: #b34a3a;
-    --warn-soft: #f6e6e1;
-    --amber: #8a6a2a;
-    --amber-soft: #f3ead4;
-  }
-  html, body { background: var(--bg); color: var(--ink); }
-  body { font-family: 'DM Sans', system-ui, sans-serif; }
-  .font-display { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; }
-  .opt {
-    border: 1px solid var(--line);
-    background: #fff;
-    transition: all 0.15s ease;
-  }
-  .opt:hover { border-color: var(--accent); background: var(--accent-soft); }
-  .opt.selected {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    box-shadow: inset 0 0 0 1px var(--accent);
-  }
-  .opt.disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-    pointer-events: none;
-  }
-  .progress-fill {
-    background: var(--accent);
-    transition: width 0.3s ease;
-  }
-  input[type=range] {
-    -webkit-appearance: none;
-    appearance: none;
-    height: 4px;
-    background: var(--line);
-    border-radius: 2px;
-    outline: none;
-  }
-  input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 22px;
-    height: 22px;
-    background: var(--accent);
-    border-radius: 50%;
-    cursor: pointer;
-    border: 3px solid #fff;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
-  }
-  input[type=range]::-moz-range-thumb {
-    width: 22px;
-    height: 22px;
-    background: var(--accent);
-    border-radius: 50%;
-    cursor: pointer;
-    border: 3px solid #fff;
-  }
-  .btn-primary {
-    background: var(--accent);
-    color: #fff;
-  }
-  .btn-primary:hover { background: #234a3e; }
-  .btn-primary:disabled { background: #b8c4be; cursor: not-allowed; }
-  .btn-ghost { color: var(--muted); }
-  .btn-ghost:hover { color: var(--ink); }
-  .why-text {
-    color: var(--muted);
-    font-size: 0.85rem;
-    line-height: 1.5;
-  }
-  .fade-in { animation: fadeIn 0.25s ease; }
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .tier-urgent { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
-  .tier-soon { background: var(--amber-soft); color: var(--amber); border-color: var(--amber); }
-  .tier-monitor { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#0F3D5C;
+  --primary-dark:#0A2C44;
+  --accent:#E8523A;
+  --accent-light:#FFF0ED;
+  --surface:#F5F7FA;
+  --card:#FFFFFF;
+  --border:#E2E6EB;
+  --border-strong:#BCC8D4;
+  --text:#1A2530;
+  --muted:#6B7A8D;
+  --progress-bg:#E2E6EB;
+  --option-hover:#F0F4F8;
+  --option-selected:#EBF2FA;
+  --option-selected-border:#0F3D5C;
+  --danger-text:#C13A24;
+}
+html,body{font-family:'DM Sans',sans-serif;background:var(--surface);color:var(--text);min-height:100vh;width:100%}
+body{display:flex;flex-direction:column}
+.screen{display:none;min-height:100vh;width:100%;animation:fadeIn 0.35s ease}
+.screen.active{display:flex;flex-direction:column;flex:1}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* DILCHECK ICON */
+.dil-logo{display:inline-flex;align-items:center;gap:10px}
+.dil-icon{width:36px;height:36px;background:var(--primary);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dil-icon svg{width:22px;height:22px;color:#fff}
+.dil-icon.large{width:80px;height:80px;border-radius:20px;background:rgba(255,255,255,0.14);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.08)}
+.dil-icon.large svg{width:44px;height:44px}
+.dil-text{font-family:'DM Serif Display',serif;font-size:22px;color:var(--primary);letter-spacing:-0.5px;line-height:1}
+
+/* SPLASH */
+.splash{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:100vh;width:100%;
+  background:radial-gradient(ellipse at top,#1B547D 0%,var(--primary) 35%,var(--primary-dark) 100%);
+  padding:40px 24px;position:relative;overflow:hidden;
+}
+.splash::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 20%,rgba(232,82,58,0.08) 0%,transparent 50%),radial-gradient(circle at 20% 80%,rgba(255,255,255,0.04) 0%,transparent 50%);pointer-events:none}
+.splash-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:28px;max-width:460px;width:100%;text-align:center}
+.splash h1{font-family:'DM Serif Display',serif;font-size:62px;color:#fff;letter-spacing:-1.5px;line-height:1;margin-top:6px}
+.splash .tagline{font-size:13px;color:rgba(255,255,255,0.55);letter-spacing:2.5px;text-transform:uppercase;font-weight:500}
+.btn-primary{background:#fff;color:var(--primary);font-family:'DM Sans',sans-serif;font-size:16px;font-weight:600;border:none;border-radius:14px;padding:18px 42px;cursor:pointer;transition:transform 0.15s,box-shadow 0.15s;width:100%;max-width:320px;margin-top:4px}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(0,0,0,0.3)}
+.btn-primary:active{transform:translateY(0)}
+.disclaimer-tag{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:14px 16px;font-size:14px;color:rgba(255,255,255,0.7);line-height:1.65;text-align:left;width:100%;max-width:400px}
+.disclaimer-tag strong{color:rgba(255,255,255,0.55);font-weight:600;display:block;margin-bottom:4px;font-size:12px;letter-spacing:0.5px;text-transform:uppercase}
+
+/* CONTENT SCREENS */
+.content-screen{background:var(--surface);display:flex;flex-direction:column;min-height:100vh;width:100%}
+.top-bar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:10}
+.top-bar .dil-logo{flex:1}
+.back-btn{background:#F5F7FA;border:1px solid var(--border);border-radius:10px;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.15s;color:var(--text);flex-shrink:0}
+.back-btn:hover{background:#E8EEF4;border-color:var(--border-strong)}
+.back-btn svg{width:16px;height:16px}
+
+.progress-wrap{padding:14px 24px 0;max-width:680px;margin:0 auto;width:100%}
+.progress-label{font-size:11px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;font-weight:500;letter-spacing:0.3px}
+.progress-bar{height:4px;background:var(--progress-bg);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;background:var(--primary);border-radius:4px;transition:width 0.4s ease}
+
+.section-header{padding:16px 24px 4px;max-width:680px;margin:0 auto;width:100%}
+.section-tag{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:100px;padding:7px 14px;font-size:12.5px;font-weight:600;color:var(--primary);letter-spacing:0.2px}
+.section-tag .section-dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+
+.step-pills{padding:10px 24px 4px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:680px;margin:0 auto;width:100%}
+.step-pills::-webkit-scrollbar{display:none}
+.pill{flex-shrink:0;background:var(--card);border:1px solid var(--border);border-radius:100px;padding:6px 13px;font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap;transition:all 0.2s;display:inline-flex;align-items:center;gap:6px}
+.pill.done{color:#2A7A50;border-color:#B5D9C5;background:#F0FAF5}
+.pill.done .pill-check{width:14px;height:14px;border-radius:50%;background:#2A7A50;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700}
+.pill.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+.page-content{flex:1;padding:20px 24px 140px;max-width:680px;margin:0 auto;width:100%}
+
+.info-heading{font-family:'DM Serif Display',serif;font-size:30px;line-height:1.25;color:var(--text);margin-bottom:24px;letter-spacing:-0.5px}
+.info-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px 20px;margin-bottom:10px;display:flex;gap:14px;align-items:flex-start}
+.info-icon{font-size:22px;flex-shrink:0;margin-top:2px}
+.info-card p{font-size:14.5px;line-height:1.65;color:var(--text)}
+
+/* EMERGENCY BANNER — larger heading */
+.emergency-banner{background:#FFF0ED;border:1.5px solid #E8523A;border-radius:18px;padding:26px 24px;margin-bottom:14px}
+.emergency-banner .em-heading{
+  font-family:'DM Serif Display',serif;
+  font-size:30px;
+  font-weight:400;
+  line-height:1.2;
+  color:var(--danger-text);
+  letter-spacing:-0.5px;
+  margin-bottom:18px;
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+.emergency-banner .em-icon{font-size:38px;line-height:1;flex-shrink:0;margin-top:0}
+.emergency-banner .sub{font-size:14.5px;color:#8B3020;margin-bottom:12px;line-height:1.55;font-weight:500}
+.emergency-banner ul{list-style:none;padding:0}
+.emergency-banner li{font-size:14px;color:#8B3020;line-height:1.65;padding:3px 0;padding-left:18px;position:relative}
+.emergency-banner li::before{content:"•";position:absolute;left:4px;color:var(--accent);font-weight:700}
+.or-divider{display:flex;align-items:center;gap:10px;margin:14px 0 8px;color:var(--danger-text);font-size:11px;font-weight:700;letter-spacing:1.5px}
+.or-divider::before,.or-divider::after{content:'';flex:1;height:1px;background:rgba(193,58,36,0.25)}
+
+/* Instructions card below emergency banner */
+.emergency-instructions{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-left:3px solid var(--primary);
+  border-radius:0 14px 14px 0;
+  padding:18px 20px;
+  margin-bottom:18px;
+  display:flex;
+  gap:14px;
+  align-items:flex-start;
+}
+.emergency-instructions-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:var(--option-selected);
+  color:var(--primary);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.emergency-instructions-icon svg{width:18px;height:18px}
+.emergency-instructions p{font-size:14px;line-height:1.7;color:var(--text)}
+.emergency-instructions p strong{color:var(--primary);font-weight:600}
+
+/* QUESTION PAGE */
+.q-text{font-family:'DM Serif Display',serif;font-size:26px;line-height:1.4;color:var(--text);margin-bottom:6px;letter-spacing:-0.3px;font-style:normal}
+.q-text u{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2.5px;text-underline-offset:5px;text-decoration-skip-ink:none;color:var(--text);font-style:normal}
+.q-sub{font-size:13.5px;color:var(--muted);margin-bottom:22px;margin-top:14px;display:flex;align-items:center;gap:8px}
+.q-sub .sub-chip{background:var(--card);border:1px solid var(--border);padding:4px 10px;border-radius:100px;font-size:11.5px;font-weight:500;color:var(--muted)}
+
+.options-list{display:flex;flex-direction:column;gap:10px;margin-bottom:22px}
+.option-item{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:15px 18px;cursor:pointer;display:flex;align-items:center;gap:14px;transition:all 0.15s;font-size:15px;font-weight:400;color:var(--text);user-select:none;line-height:1.45}
+.option-item:hover{background:var(--option-hover);border-color:var(--border-strong)}
+.option-item.selected{background:var(--option-selected);border-color:var(--option-selected-border)}
+.option-item.disabled-opt{opacity:0.4;cursor:not-allowed;background:#FAFBFC}
+.option-item.disabled-opt:hover{background:#FAFBFC;border-color:var(--border)}
+.disabled-note{font-size:11px;color:var(--muted);margin-left:auto;font-style:italic;text-align:right;flex-shrink:0}
+.radio-dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--border-strong);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.15s;background:#fff}
+.option-item.selected .radio-dot{border-color:var(--primary);background:var(--primary)}
+.radio-dot-inner{width:8px;height:8px;border-radius:50%;background:#fff;opacity:0;transition:opacity 0.15s}
+.option-item.selected .radio-dot-inner{opacity:1}
+.checkbox-dot{width:20px;height:20px;border-radius:6px;border:2px solid var(--border-strong);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.15s;background:#fff;color:transparent}
+.option-item.selected .checkbox-dot{border-color:var(--primary);background:var(--primary);color:#fff}
+.checkbox-dot svg{width:11px;height:11px;opacity:0;transition:opacity 0.15s}
+.option-item.selected .checkbox-dot svg{opacity:1}
+
+.age-input-wrap{position:relative;margin-bottom:22px;max-width:280px}
+.age-input{width:100%;font-size:28px;font-family:'DM Serif Display',serif;border:none;border-bottom:2px solid var(--border-strong);padding:10px 4px;background:transparent;color:var(--text);outline:none;transition:border-color 0.2s}
+.age-input:focus{border-color:var(--primary)}
+.age-input-label{font-size:12px;color:var(--muted);margin-top:6px;display:block}
+
+.edu-box{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:0 12px 12px 0;padding:16px 18px;margin-top:18px}
+.edu-box-label{font-size:11px;font-weight:600;color:var(--primary);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.edu-box-label svg{width:13px;height:13px}
+.edu-box p{font-size:13.5px;line-height:1.7;color:#525E70}
+
+.bottom-cta{position:fixed;bottom:0;left:0;right:0;padding:16px 24px;background:var(--surface);border-top:1px solid var(--border);z-index:20}
+.cta-inner{max-width:680px;margin:0 auto}
+.btn-next{width:100%;background:var(--primary);color:#fff;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;border:none;border-radius:14px;padding:16px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-next:hover{background:var(--primary-dark)}
+.btn-next:disabled{background:var(--border-strong);cursor:not-allowed;color:#fff}
+.btn-next svg{transition:transform 0.2s;width:16px;height:16px}
+.btn-next:hover:not(:disabled) svg{transform:translateX(3px)}
+
+.result-header{background:linear-gradient(160deg,var(--primary) 0%,var(--primary-dark) 100%);padding:44px 24px 36px;color:#fff;text-align:center}
+.result-icon-wrap{width:64px;height:64px;background:rgba(255,255,255,0.14);border-radius:16px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:18px}
+.result-icon-wrap svg{width:32px;height:32px;color:#fff}
+.result-header h2{font-family:'DM Serif Display',serif;font-size:32px;margin-bottom:6px;letter-spacing:-0.5px}
+.result-header p{font-size:13px;opacity:0.6}
+.result-body{padding:24px;max-width:680px;margin:0 auto;width:100%;padding-bottom:40px}
+.result-message{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:20px;font-size:15px;line-height:1.7;color:var(--text)}
+.result-message strong{color:var(--primary);font-weight:600}
+.emergency-callout{background:#FFF0ED;border:1px solid rgba(232,82,58,0.3);border-radius:14px;padding:16px 18px;margin-bottom:20px;display:flex;gap:12px;align-items:flex-start}
+.emergency-callout svg{width:20px;height:20px;color:var(--accent);flex-shrink:0;margin-top:1px}
+.emergency-callout p{font-size:13.5px;line-height:1.6;color:#8B3020}
+.emergency-callout strong{color:var(--danger-text);font-weight:600}
+.btn-download{width:100%;background:var(--accent);color:#fff;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;border:none;border-radius:14px;padding:16px;cursor:pointer;margin-bottom:10px;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-download:hover{background:#C13A24}
+.btn-download svg{width:16px;height:16px}
+.btn-restart{width:100%;background:transparent;color:var(--primary);font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;border:1.5px solid var(--border-strong);border-radius:14px;padding:14px;cursor:pointer;transition:all 0.2s}
+.btn-restart:hover{background:var(--card);border-color:var(--primary)}
+
+@media(max-width:480px){
+  .splash h1{font-size:42px}
+  .q-text{font-size:22px}
+  .info-heading{font-size:24px}
+  .emergency-banner .em-heading{font-size:24px;gap:10px}
+  .emergency-banner .em-icon{font-size:30px;margin-top:-2px}
+  .emergency-banner{padding:20px}
+  .top-bar{padding:12px 14px}
+  .page-content{padding:18px 16px 140px}
+  .step-pills{padding:8px 16px 4px}
+  .progress-wrap,.section-header{padding-left:16px;padding-right:16px}
+  .result-header{padding:36px 20px 28px}
+  .result-header h2{font-size:26px}
+  .result-body{padding:20px 16px 30px}
+  .bottom-cta{padding:14px 16px}
+  .disabled-note{font-size:10px}
+}
 </style>
 </head>
-<body class="min-h-screen">
-<div id="app" class="max-w-xl mx-auto px-5 py-8 md:py-12"></div>
+<body>
+
+<!-- SCREEN 1: SPLASH -->
+<div class="screen active" id="screen-splash">
+  <div class="splash">
+    <div class="splash-inner">
+      <div class="dil-icon large">
+        <svg viewBox="0 0 40 40" fill="none">
+          <path d="M20 34s-12-7.5-12-17a7 7 0 0 1 12-4.9A7 7 0 0 1 32 17c0 1.6-.3 3.1-.9 4.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14 22h3l2-4 3 8 2-4h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="tagline">Cardiac Triage</div>
+        <h1>Dilcheck</h1>
+      </div>
+      <div class="disclaimer-tag">
+        <strong>Disclaimer</strong>
+        This tool is designed to help you understand the significance of your symptoms and whether medical attention may be needed. It is not a diagnostic tool and cannot confirm or rule out any medical condition.
+      </div>
+      <button class="btn-primary" onclick="goTo('screen-edu')">Begin Assessment →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 2: EDUCATION -->
+<div class="screen" id="screen-edu">
+  <div class="content-screen">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goTo('screen-splash')" aria-label="Back">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="dil-logo">
+        <div class="dil-icon"><svg viewBox="0 0 40 40" fill="none"><path d="M20 34s-12-7.5-12-17a7 7 0 0 1 12-4.9A7 7 0 0 1 32 17c0 1.6-.3 3.1-.9 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 22h3l2-4 3 8 2-4h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="dil-text">Dilcheck</span>
+      </div>
+    </div>
+    <div class="page-content">
+      <h2 class="info-heading">How heart problems<br>can become serious</h2>
+      <div class="info-card"><span class="info-icon">❤️</span><p>The heart is a pump that delivers oxygen-rich blood to the entire body.</p></div>
+      <div class="info-card"><span class="info-icon">🩸</span><p>When blood flow to the heart is blocked, part of the heart muscle can become damaged — commonly known as a heart attack.</p></div>
+      <div class="info-card"><span class="info-icon">💔</span><p>A damaged heart may not pump blood effectively. Over time, this can lead to heart failure, where the body does not receive enough blood and oxygen.</p></div>
+      <div class="info-card"><span class="info-icon">⚠️</span><p>If severe heart damage or heart failure is not treated, the heart may struggle to maintain blood flow to vital organs. This is a medical emergency that requires immediate treatment.</p></div>
+      <p style="font-size:14px;color:var(--muted);margin-top:20px;line-height:1.7">The following questions will help identify symptoms and risk factors that may be associated with heart-related conditions.</p>
+    </div>
+    <div class="bottom-cta"><div class="cta-inner"><button class="btn-next" onclick="goTo('screen-emergency')">Continue <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+  </div>
+</div>
+
+<!-- SCREEN 3: EMERGENCY / ADVISORY -->
+<div class="screen" id="screen-emergency">
+  <div class="content-screen">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goTo('screen-edu')" aria-label="Back">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="dil-logo">
+        <div class="dil-icon"><svg viewBox="0 0 40 40" fill="none"><path d="M20 34s-12-7.5-12-17a7 7 0 0 1 12-4.9A7 7 0 0 1 32 17c0 1.6-.3 3.1-.9 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 22h3l2-4 3 8 2-4h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="dil-text">Dilcheck</span>
+      </div>
+    </div>
+    <div class="page-content">
+      <div class="emergency-banner">
+        <h3 class="em-heading">
+          <span class="em-icon">🚨</span>
+          <span>Seek emergency medical care immediately</span>
+        </h3>
+        <p class="sub">If you are currently experiencing chest pain together with any of the following:</p>
+        <ul>
+          <li>Pain spreading to the arm, neck, jaw, back, or shoulder</li>
+          <li>Shortness of breath</li>
+          <li>Cold sweating</li>
+          <li>Nausea or vomiting</li>
+        </ul>
+        <div class="or-divider">OR</div>
+        <ul><li>Chest pain occurring while resting or during sleep</li></ul>
+        <div class="or-divider">OR</div>
+        <ul><li>An episode of fainting or loss of consciousness</li></ul>
+      </div>
+      <div class="emergency-instructions">
+        <div class="emergency-instructions-icon">
+          <svg viewBox="0 0 20 20" fill="none">
+            <path d="M14.5 13.5l1.2-1.2a1.5 1.5 0 0 1 2.1 0l.7.7a1.5 1.5 0 0 1 0 2.1l-1.4 1.4c-3.5 1.7-12.6-7.4-10.9-10.9l1.4-1.4a1.5 1.5 0 0 1 2.1 0l.7.7a1.5 1.5 0 0 1 0 2.1L9.2 8.2c0 2 3.6 5.6 5.3 5.3z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <p><strong>Call emergency services</strong> and ask someone nearby to take you to the nearest hospital. Keep your phone nearby and inform a family member or caregiver. If you have been previously advised by a doctor to take emergency heart medication, follow those instructions.</p>
+      </div>
+    </div>
+    <div class="bottom-cta"><div class="cta-inner"><button class="btn-next" onclick="startQuestionnaire()">Start Questionnaire <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+  </div>
+</div>
+
+<!-- SCREEN 4: QUESTION -->
+<div class="screen" id="screen-question">
+  <div class="content-screen">
+    <div class="top-bar">
+      <button class="back-btn" onclick="prevQ()" aria-label="Back">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="dil-logo">
+        <div class="dil-icon"><svg viewBox="0 0 40 40" fill="none"><path d="M20 34s-12-7.5-12-17a7 7 0 0 1 12-4.9A7 7 0 0 1 32 17c0 1.6-.3 3.1-.9 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 22h3l2-4 3 8 2-4h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <span class="dil-text">Dilcheck</span>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label"><span id="q-count">Question 1 of 12</span><span id="q-pct">8%</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:8%"></div></div>
+    </div>
+    <div class="section-header" id="section-header"></div>
+    <div class="step-pills" id="step-pills"></div>
+    <div class="page-content" id="q-body"></div>
+    <div class="bottom-cta"><div class="cta-inner"><button class="btn-next" id="btn-next-q" onclick="nextQ()" disabled>Continue <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+  </div>
+</div>
+
+<!-- SCREEN 5: RESULTS -->
+<div class="screen" id="screen-results">
+  <div class="result-header">
+    <div class="result-icon-wrap">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M9 16l5 5 9-11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h2>Assessment complete</h2>
+    <p>Generated on <span id="report-date"></span></p>
+  </div>
+  <div class="result-body">
+    <div class="result-message">
+      <p>Thank you for completing the Dilcheck assessment. Your responses have been compiled into a structured report.</p>
+      <p style="margin-top:14px">Please <strong>book an online or in-person consultation</strong> with a doctor and share this report during your visit. A qualified clinician can review your symptoms in context and advise on the right next steps for you.</p>
+    </div>
+    <div class="emergency-callout">
+      <svg viewBox="0 0 20 20" fill="none"><path d="M10 6v5M10 14v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10 2l8.66 15H1.34L10 2z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <p><strong>Seek emergency care immediately</strong> if your symptoms worsen, or if you develop chest pain, severe shortness of breath, fainting, or sudden weakness.</p>
+    </div>
+    <button class="btn-download" onclick="downloadPDF()">
+      <svg viewBox="0 0 16 16" fill="none"><path d="M8 2v9M4 7l4 4 4-4M2 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Download PDF report
+    </button>
+    <button class="btn-restart" onclick="restartApp()">Start a new assessment</button>
+  </div>
+</div>
 
 <script>
-/* ============================================================
-   DATA: Questions with options, weights, and educational text
-   ============================================================ */
-// Weight legend per option: 0 = neutral, 1 = low concern, 2 = moderate, 3 = high
-// Each option has a label, weight, and an optional 'flag' tag used by Layer 1.
+const SECTIONS = {
+  'Chest Symptoms':[0,1,2],
+  'Breathing Symptoms':[3,4],
+  'Associated Symptoms':[5],
+  'Cardiovascular Risk Factors':[6,7,8,9],
+  'Symptom Timeline':[10,11]
+};
+function getSection(qIdx){
+  for(const [name,idxs] of Object.entries(SECTIONS)){
+    if(idxs.includes(qIdx)) return name;
+  }
+  return '';
+}
 
-const QUESTIONS = [
-  {
-    id: 'Q1', section: 1, type: 'multi',
-    text: 'What symptoms do you feel?',
-    why: 'These symptoms can be early warnings of heart strain. Selecting all that apply helps us understand what your body is signaling.',
-    options: [
-      { label: 'Discomfort in chest (pain, heaviness or burning)', w: 3, tag: 'chest' },
-      { label: 'Racing, pounding or irregular heartbeat', w: 2, tag: 'palpitations' },
-      { label: 'Shortness of breath', w: 3, tag: 'sob' },
-      { label: 'Unusual dizziness or lightheadedness', w: 2, tag: 'dizzy' },
-      { label: 'Excessive fatigue', w: 1, tag: 'fatigue' },
-      { label: 'Other(s)', w: 0, tag: 'other' },
-    ],
+const questions = [
+  {id:'q1',shortName:'Chest pressure',
+    text:'Are you currently experiencing chest discomfort that feels like <u>something heavy is sitting on your chest</u>, or that your chest is being squeezed or pressed?',
+    type:'yn',
+    edu:'Heart-related discomfort is often described as pressure, heaviness, tightness, squeezing, or a feeling that something heavy is sitting on the chest. Other conditions, such as acid reflux, muscle strain, rib injuries, or lung diseases, can also cause chest discomfort and may feel similar. Because of this overlap, it is not always possible to identify the cause based on this symptom alone. Instead, the combination of symptoms, risk factors, and how they change over time often provides important clues about whether a heart-related condition may be present.'
   },
-  {
-    id: 'Q2', section: 1, type: 'single',
-    text: 'Are these symptoms happening now?',
-    why: 'Symptoms that are active right now need faster attention than ones that already passed.',
-    options: [
-      { label: 'Yes', w: 3, tag: 'now' },
-      { label: 'They come and go', w: 2, tag: 'intermittent' },
-      { label: 'No', w: 1, tag: 'past' },
-    ],
+  {id:'q2',shortName:'Timing',
+    text:'When does the <u>chest discomfort</u> usually <u>occur</u>?',
+    type:'single',
+    options:['During physical activity (walking, climbing or exercising)','Even while resting or sleeping','It comes and goes unpredictably','I do not have chest discomfort'],
+    edu:'The timing of chest discomfort can provide clues about its possible cause and urgency. Symptoms triggered by exertion may occur when the heart needs more oxygen than it is receiving. Chest discomfort that occurs at rest, during sleep, or is becoming more frequent may be a warning sign of a more serious heart condition and should not be ignored.'
   },
-  {
-    id: 'Q3', section: 1, type: 'multi',
-    text: 'Any other accompanying symptoms?',
-    why: 'Pain radiating to the arm or jaw, cold sweating, and vomiting alongside chest discomfort are classic warning signs of a heart attack.',
-    options: [
-      { label: 'Radiating pain to my left arm or both arms', w: 3, tag: 'arm' },
-      { label: 'Radiating pain to my jaw, neck or teeth', w: 3, tag: 'jaw' },
-      { label: 'Vomiting', w: 3, tag: 'vomit' },
-      { label: 'Cold sweating', w: 3, tag: 'sweat' },
-      { label: 'Hands or feet becoming unusually cold', w: 2, tag: 'coldlimbs' },
-      { label: 'Swelling in feet or ankles', w: 2, tag: 'swelling' },
-      { label: 'Frequent burping', w: 0.5, tag: 'burp' },
-      { label: 'None of these', w: 0, tag: 'none', exclusive: true },
-    ],
+  {id:'q3',shortName:'Radiation',
+    text:'Does the discomfort spread to any of these areas — <u>arms, neck, jaw, or upper back</u>?',
+    type:'yn',
+    edu:'Discomfort that spreads to the arms, neck, jaw, or upper back is a recognised warning sign of a possible heart attack, particularly when it occurs together with chest pressure, breathlessness, nausea, sweating, or dizziness.'
   },
-  {
-    id: 'Q4', section: 1, type: 'slider',
-    text: 'How intense is the discomfort?',
-    why: 'Intensity helps us understand how serious the symptoms feel to you. Higher intensity needs faster review.',
-    min: 1, max: 5, defaultVal: 3,
-    leftLabel: 'Mild', rightLabel: 'Intense',
+  {id:'q4',shortName:'Breathlessness',
+    text:'Do you become <u>unusually short of breath</u> during everyday activities or while resting?',
+    type:'yn',
+    edu:'Breathlessness that is new, worsening, or occurs during previously easy activities should not be dismissed as a normal part of aging or lack of fitness. It may be an important warning sign that the heart is not functioning effectively.'
   },
-  {
-    id: 'Q5', section: 1, type: 'single',
-    text: 'Your current or recent blood pressure?',
-    why: 'Very high or very low blood pressure during symptoms can change how urgent your situation is.',
-    options: [
-      { label: 'Between 90 and 129 systolic', w: 1, tag: 'bp_normal' },
-      { label: 'Between 130 and 159 systolic', w: 2, tag: 'bp_high1' },
-      { label: '160 systolic or above', w: 3, tag: 'bp_high2' },
-      { label: 'Below 90 systolic', w: 3, tag: 'bp_low' },
-      { label: 'I don\'t have access to a BP device', w: 1, tag: 'bp_unknown', skip: true },
-    ],
+  {id:'q5',shortName:'Breathing patterns',
+    text:'Have you experienced any of the following?',
+    type:'multi',maxSelect:3,
+    options:['Unable to lie down due to shortness of breath','Waking up suddenly at night feeling short of breath','Persistent cough or wheezing not explained by a cold','Swelling of feet, ankles, or legs','Swollen or bloated abdomen','Reduced appetite or feeling full quickly','None of these'],
+    noneOption:'None of these',
+    edu:'When the heart cannot pump blood effectively, pressure can build up inside blood vessels, causing fluid to accumulate in the lungs or other parts of the body. This can lead to breathlessness, swelling, or bloating. These symptoms can be important signs that the heart is struggling to keep blood and fluid moving normally.'
   },
-  {
-    id: 'Q6', section: 1, type: 'single',
-    text: 'Your current resting heart rate? (if you have Apple Watch, Galaxy Watch, Fitbit or Garmin)',
-    why: 'A heart beating much faster or slower than normal while you are at rest can be a warning sign worth checking.',
-    options: [
-      { label: '50 – 100 bpm', w: 1, tag: 'hr_normal' },
-      { label: '101 – 120 bpm', w: 2, tag: 'hr_high1' },
-      { label: 'Above 120 bpm', w: 3, tag: 'hr_high2' },
-      { label: 'Below 50 bpm', w: 3, tag: 'hr_low' },
-      { label: 'I don\'t have a smartwatch', w: 1, tag: 'hr_unknown', skip: true },
-    ],
+  {id:'q6',shortName:'Other symptoms',
+    text:'Have you experienced any of the following recently?',
+    type:'multi',maxSelect:3,
+    options:['Unusual dizziness or episodes of passing out','Cold hands or feet in normal room temperature','Nausea or vomiting','Rapid, pounding, or irregular heartbeats','Significant drop in ability to do routine activities','Sudden episodes of sweating not caused by heat or exertion','None of these'],
+    noneOption:'None of these',
+    edu:'Weakening of the heart\'s pumping function and reduced blood flow can cause dizziness, fainting, cold hands or feet, nausea, palpitations, unusual sweating, or a decline in routine activities. These may sometimes be the earliest warning signs of an underlying heart condition.'
   },
-  {
-    id: 'Q7', section: 1, type: 'single',
-    text: 'When did this start?',
-    why: 'Recent and sudden symptoms are usually treated more urgently than ones that have been going on for a while.',
-    options: [
-      { label: 'Started in the last 1 hour', w: 3, tag: 'onset_hour' },
-      { label: 'Started earlier today', w: 3, tag: 'onset_today' },
-      { label: 'Started days ago', w: 2, tag: 'onset_days' },
-      { label: 'Started weeks ago', w: 1, tag: 'onset_weeks' },
-    ],
+  {id:'q7',shortName:'Age',
+    text:'What is your <u>age</u>?',
+    type:'text',placeholder:'Enter your age',inputType:'number',
+    edu:'As we age, pain signals may become less noticeable and heart problems may not always cause severe chest pain. Symptoms such as fatigue, nausea, or breathlessness during routine activities may blend in with common complaints of aging and may be overlooked. If these symptoms intensify with physical exertion and worsen over time may be heart-related and should be evaluated.'
   },
-  {
-    id: 'Q8', section: 1, type: 'single',
-    text: 'How are you feeling now?',
-    why: 'A worsening trend matters more than a single snapshot. Getting worse is a stronger signal than feeling the same.',
-    options: [
-      { label: 'Getting noticeably worse', w: 3, tag: 'worse' },
-      { label: 'About the same', w: 2, tag: 'same' },
-      { label: 'Getting slightly better', w: 1, tag: 'sl_better' },
-      { label: 'Much better — symptoms nearly gone', w: 0, tag: 'better' },
-    ],
+  {id:'q8',shortName:'Biological sex',
+    text:'What is your <u>biological sex</u>?',
+    type:'single',
+    options:['Male','Female'],
+    edu:'Heart disease can affect both men and women, but symptoms may sometimes differ. Women may not always experience classic severe chest pain. Symptoms such as unusual fatigue, nausea, sweating, breathlessness, or dizziness may occur even without chest pain. Because these symptoms may appear less typical, they are sometimes mistaken for stress, exhaustion, indigestion, or hormonal changes.'
   },
-  {
-    id: 'Q9', section: 1, type: 'single',
-    text: 'What brings on the discomfort?',
-    why: 'Symptoms during rest or while lying down can be more concerning than those only with heavy effort.',
-    options: [
-      { label: 'Walking, climbing stairs or routine physical work', w: 2, tag: 'effort_mild' },
-      { label: 'Exercising', w: 2, tag: 'effort_exercise' },
-      { label: 'When laying down or sleeping', w: 3, tag: 'rest_lying' },
-      { label: 'Symptoms occur even at rest', w: 3, tag: 'rest' },
-      { label: 'Stress or anxiety', w: 0.5, tag: 'stress' },
-      { label: 'After eating', w: 0.5, tag: 'eating' },
-      { label: 'Other(s)', w: 0, tag: 'other' },
-    ],
+  {id:'q9',shortName:'Family history',
+    text:'Has your <u>parent, brother, or sister</u> been diagnosed with heart disease (55 years old for a father or brother, and 65 years old for a mother or sister)?',
+    type:'yn',
+    edu:'Having an immediate family member diagnosed before these specific cut-offs significantly increases your own risk of developing cardiovascular disease.'
   },
-  {
-    id: 'Q10', section: 1, type: 'single',
-    text: 'Do your symptoms improve after at least 5 minutes of rest?',
-    why: 'Discomfort that does not ease with rest is often more concerning than discomfort that goes away when you stop moving.',
-    options: [
-      { label: 'Yes', w: 1, tag: 'rest_yes' },
-      { label: 'No', w: 3, tag: 'rest_no' },
-      { label: 'Not sure', w: 2, tag: 'rest_unsure', skip: true },
-    ],
+  {id:'q10',shortName:'Medical conditions',
+    text:'Have you ever been diagnosed with any of the following <u>conditions by a doctor</u>?',
+    type:'multi',
+    options:['Chronic Kidney Disease (CKD)','High cholesterol','Diabetes','Chronic lung disease (COPD, ILD / Lung Fibrosis)','Hypertension or high blood pressure','None of these'],
+    noneOption:'None of these',
+    edu:'Conditions such as high cholesterol, high blood pressure, diabetes, chronic kidney disease, and chronic lung disease can increase the risk of heart-related problems. Diabetes can damage nerves and reduce pain sensation, causing heart problems to present with atypical or little to no chest pain.'
   },
-
-  // Section 2
-  {
-    id: 'Q11', section: 2, type: 'single',
-    text: 'How old are you?',
-    why: 'Heart disease risk naturally rises with age. This helps us calibrate your background risk.',
-    options: [
-      { label: 'Under 35', w: 0 },
-      { label: '35 – 45', w: 1 },
-      { label: '46 – 55', w: 2 },
-      { label: '56 – 65', w: 2 },
-      { label: 'Above 65', w: 3 },
-    ],
+  {id:'q11',shortName:'Symptom duration',
+    text:'How long have you been experiencing your <u>symptoms</u>?',
+    type:'single',
+    options:['Less than 24 hours','1–7 days','1–4 weeks','1–6 months','More than 6 months','Not applicable'],
+    edu:'Knowing when symptoms began helps put them into context. Symptoms that are new, sudden, or recently developed may be more concerning than symptoms that have remained unchanged for months or years.'
   },
-  {
-    id: 'Q12', section: 2, type: 'single',
-    text: 'What is your biological sex?',
-    why: 'Heart disease shows up differently in men and women, and some risk factors apply only to one. This helps us ask the right follow-ups.',
-    options: [
-      { label: 'Male', w: 0 },
-      { label: 'Female', w: 0 },
-      { label: 'Prefer not to say', w: 0, skip: true },
-    ],
-  },
-  {
-    id: 'Q13', section: 2, type: 'single',
-    text: 'Your waist size?',
-    why: 'Fat around the waist is more strongly linked to heart risk than overall weight. A larger waist usually means higher risk.',
-    dynamic: true, // threshold changes by sex
-  },
-  {
-    id: 'Q14', section: 2, type: 'multi',
-    text: 'Do you have any of these conditions?',
-    why: 'These conditions put extra strain on the heart and blood vessels over time. Tell us all that apply.',
-    options: [
-      { label: 'Diabetes', w: 2, tag: 'diabetes' },
-      { label: 'High blood pressure', w: 2, tag: 'htn' },
-      { label: 'High cholesterol', w: 1, tag: 'chol' },
-      { label: 'Kidney disease', w: 2, tag: 'kidney' },
-      { label: 'Liver disease', w: 1, tag: 'liver' },
-      { label: 'Lung disease', w: 2, tag: 'lung' },
-      { label: 'Thyroid problem', w: 1, tag: 'thyroid' },
-      { label: 'PCOS', w: 1, tag: 'pcos', femaleOnly: true },
-      { label: 'Menopause before age 40', w: 2, tag: 'earlymeno', femaleOnly: true },
-      { label: 'I had gestational diabetes', w: 2, tag: 'gdm', femaleOnly: true },
-      { label: 'None of these', w: 0, tag: 'none', exclusive: true },
-    ],
-  },
-  {
-    id: 'Q15', section: 2, type: 'single',
-    text: 'Have you ever been diagnosed with a heart condition or had a heart procedure?',
-    why: 'A past heart issue or procedure means your heart needs closer attention when new symptoms appear.',
-    options: [
-      { label: 'Yes — diagnosed with heart condition (angina, heart failure, valve disease)', w: 3, tag: 'dx' },
-      { label: 'Yes — had an angioplasty (PCI)', w: 3, tag: 'pci' },
-      { label: 'Yes — had a bypass surgery (CABG)', w: 3, tag: 'cabg' },
-      { label: 'Yes — had an aortic valve implantation (TAVI)', w: 3, tag: 'tavi' },
-      { label: 'No previous heart condition or procedure', w: 0, tag: 'none' },
-    ],
-  },
-  {
-    id: 'Q16', section: 2, type: 'single',
-    text: 'Has a parent or sibling been diagnosed with heart disease, had a heart attack, or died of heart disease?',
-    why: 'Heart disease in close family members — especially before age 60 — raises your background risk.',
-    options: [
-      { label: 'Yes — before age 50', w: 3 },
-      { label: 'Yes — between ages 50 and 60', w: 2 },
-      { label: 'Yes — after age 60', w: 0.5 },
-      { label: 'No', w: 0 },
-      { label: 'I don\'t know / not sure', w: 0, skip: true },
-    ],
-  },
-
-  // Section 3
-  {
-    id: 'Q17', section: 3, type: 'single',
-    text: 'Do you consume tobacco in any form?',
-    why: 'Tobacco — smoked or chewed — damages blood vessels and is one of the strongest controllable risk factors for heart disease.',
-    options: [
-      { label: 'I smoke cigarettes', w: 3 },
-      { label: 'I smoke beedis', w: 3 },
-      { label: 'I smoke hookah or e-cigarettes', w: 2 },
-      { label: 'I chew tobacco (gutka, pan masala, khaini)', w: 2 },
-      { label: 'I do not consume tobacco', w: 0 },
-    ],
-  },
-  {
-    id: 'Q18', section: 3, type: 'single',
-    text: 'Do you consume alcohol?',
-    why: 'Frequent or heavy drinking raises blood pressure and weakens the heart muscle over time.',
-    options: [
-      { label: 'Only on special occasions', w: 0 },
-      { label: 'Regularly on weekends', w: 1 },
-      { label: 'Daily — moderate amounts', w: 2 },
-      { label: 'Daily — heavy drinking or weekend binges', w: 3 },
-      { label: 'Never', w: 0 },
-    ],
-  },
-  {
-    id: 'Q19', section: 3, type: 'single',
-    text: 'Do you live or work in a heavily polluted area?',
-    why: 'Long-term exposure to polluted air — outdoor or indoor smoke — is a known driver of heart and blood vessel disease.',
-    options: [
-      { label: 'Yes — heavy outdoor pollution (Delhi NCR or similar)', w: 3 },
-      { label: 'Yes — indoor cooking smoke (wood, coal, kerosene)', w: 3 },
-      { label: 'Yes — dusty or smoky workplace', w: 2 },
-      { label: 'No significant exposure', w: 0 },
-    ],
-  },
-  {
-    id: 'Q20', section: 3, type: 'single',
-    text: 'How would you describe your usual diet?',
-    why: 'Diet shapes blood pressure, cholesterol and weight — the three biggest dials we have for heart risk.',
-    options: [
-      { label: 'Mostly home-cooked veggies, dal and whole grains', w: 0 },
-      { label: 'Mix of home and outside food', w: 0.5 },
-      { label: 'Frequent fast food or packaged snacks', w: 2 },
-      { label: 'I don\'t eat well', w: 3 },
-    ],
-  },
-  {
-    id: 'Q21', section: 3, type: 'multi',
-    text: 'Which of the following are true about your sleep?',
-    why: 'Poor sleep and loud snoring (a sign of sleep apnea) are linked to higher blood pressure and heart strain.',
-    options: [
-      { label: 'I snore loudly', w: 2 },
-      { label: 'I usually get under 6 hours of sleep', w: 2 },
-      { label: 'I get around 8 hours of sleep daily', w: 0 },
-      { label: 'I wake up tired', w: 0.5 },
-      { label: 'I feel sleepy during the day', w: 0.5 },
-    ],
-  },
-
-  // Section 4 (Mental Health)
-  {
-    id: 'Q22', section: 4, type: 'single',
-    text: 'How would you describe your current stress levels?',
-    why: 'Long-term stress raises blood pressure, disturbs sleep and increases heart attack risk.',
-    options: [
-      { label: 'Constantly overwhelmed', w: 3 },
-      { label: 'High stress on most days', w: 2 },
-      { label: 'Moderate / manageable stress', w: 0.5 },
-      { label: 'Minimal stress', w: 0 },
-    ],
-  },
-
-  // Section 5 (Functional Capacity)
-  {
-    id: 'Q23', section: 5, type: 'single',
-    text: 'Do you feel unusually tired, pale or breathless without much physical effort?',
-    why: 'Feeling drained from light activity can be an early sign that the heart is not pumping efficiently.',
-    options: [
-      { label: 'Yes, often', w: 3 },
-      { label: 'Sometimes', w: 2 },
-      { label: 'Rarely', w: 1 },
-      { label: 'No, I feel normal', w: 0 },
-    ],
-  },
-  {
-    id: 'Q24', section: 5, type: 'single',
-    text: 'Can you climb 2 flights of stairs without stopping to rest?',
-    why: 'Climbing stairs is a simple, reliable check of how well your heart and lungs handle exertion.',
-    options: [
-      { label: 'Yes, easily', w: 0 },
-      { label: 'Yes, but slowly', w: 1 },
-      { label: 'Yes, but I am breathless at the top', w: 2 },
-      { label: 'No — I have to stop to catch my breath', w: 3 },
-      { label: 'I am not sure', w: 1, skip: true },
-    ],
-  },
-  {
-    id: 'Q25', section: 5, type: 'single',
-    text: 'Has your ability to walk or exert reduced in the last few months?',
-    why: 'A drop in stamina over weeks or months can be an early warning sign worth checking.',
-    options: [
-      { label: 'No, same as before', w: 0 },
-      { label: 'Slightly less', w: 1 },
-      { label: 'Noticeably less', w: 3 },
-      { label: 'I am not normally active', w: 1 },
-    ],
-  },
-  {
-    id: 'Q26', section: 5, type: 'single',
-    text: 'Which best describes your physical activity level?',
-    why: 'Regular movement is one of the strongest ways to protect your heart. Inactivity is itself a risk factor.',
-    options: [
-      { label: 'I stay physically active most days (walking, exercise, sports, or active work)', w: 0 },
-      { label: 'I do light physical activity occasionally', w: 1 },
-      { label: 'My work involves regular physical effort or long hours on my feet', w: 0 },
-      { label: 'I spend most of my day sitting and get very little physical activity', w: 3 },
-    ],
-  },
-
-  // Section 6 (Distance)
-  {
-    id: 'Q27', section: 6, type: 'single',
-    text: 'How far are you from the nearest hospital or emergency room?',
-    why: 'Knowing how quickly you can reach care helps us decide how cautious to be with our recommendation.',
-    options: [
-      { label: 'Within 10–15 minutes', w: 0 },
-      { label: 'More than 30 minutes away', w: 2 },
-      { label: 'I live in a village without specialised care nearby', w: 3 },
-      { label: 'I don\'t know', w: 1, skip: true },
-    ],
-  },
+  {id:'q12',shortName:'Progression',
+    text:'Compared with when your symptoms first started, they are:',
+    type:'single',
+    options:['Improving','About the same','Gradually worsening','Rapidly worsening','Not applicable'],
+    edu:'Changes in symptoms over time can be just as important as the symptoms themselves. Symptoms that are becoming more frequent, more severe, or limiting your daily activities may indicate that an underlying condition is progressing and should be evaluated.'
+  }
 ];
 
-const SECTION_NAMES = {
-  1: 'Symptoms',
-  2: 'About you',
-  3: 'Lifestyle',
-  4: 'Mental health',
-  5: 'Daily activity',
-  6: 'Access to care',
-};
+let currentQ = 0;
+let answers = {};
 
-/* ============================================================
-   STATE
-   ============================================================ */
-const state = {
-  screen: 'welcome', // welcome | question | er_warning | result
-  qIndex: 0,
-  answers: {}, // { Q1: [tag,tag], Q2: tag, Q4: number }
-  erWarningSeen: false,
-};
-
-/* ============================================================
-   HELPERS
-   ============================================================ */
-function getQuestion(idx) {
-  // Build dynamic Q13 based on Q12
-  const q = { ...QUESTIONS[idx] };
-  if (q.id === 'Q13') {
-    const sex = state.answers.Q12;
-    const threshold = (sex === 'Female') ? '80cm' : '90cm';
-    q.options = [
-      { label: `Above ${threshold}`, w: 3 },
-      { label: `Around ${threshold}`, w: 2 },
-      { label: `Clearly below ${threshold}`, w: 0 },
-      { label: 'Not sure', w: 1, skip: true },
-    ];
-  }
-  if (q.id === 'Q14') {
-    const sex = state.answers.Q12;
-    q.options = q.options.filter(o => !o.femaleOnly || sex === 'Female');
-  }
-  return q;
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
 }
 
-function isAnswered(qid) {
-  const q = QUESTIONS.find(q => q.id === qid);
-  const a = state.answers[qid];
-  if (q.type === 'multi') return Array.isArray(a) && a.length > 0;
-  if (q.type === 'slider') return typeof a === 'number';
-  return typeof a === 'string' && a.length > 0;
+function startQuestionnaire(){
+  currentQ = 0;
+  answers = {};
+  renderQuestion();
+  goTo('screen-question');
 }
 
-function getOpt(qid, label) {
-  const q = getQuestion(QUESTIONS.findIndex(x => x.id === qid));
-  return q.options ? q.options.find(o => o.label === label) : null;
-}
+function renderQuestion(){
+  const q = questions[currentQ];
 
-/* ============================================================
-   SCORING
-   ============================================================ */
-// Layer 1 — Red flags (immediate ER warning)
-function evaluateRedFlags() {
-  const a = state.answers;
-  const flags = [];
-  const Q1 = a.Q1 || [];
-  const Q3 = a.Q3 || [];
-
-  const hasChest = Q1.includes('chest');
-  const hasSOB = Q1.includes('sob');
-  const hasDizzy = Q1.includes('dizzy');
-
-  const hasArm = Q3.includes('arm');
-  const hasJaw = Q3.includes('jaw');
-  const hasSweat = Q3.includes('sweat');
-
-  const atRest = a.Q9 === 'rest';
-  const noReliefAtRest = a.Q10 === 'rest_no';
-
-  // 5 rules (rule 6 removed per spec).
-  if (hasChest && (hasSweat || hasArm || hasJaw)) {
-    flags.push('You are experiencing chest discomfort along with cold sweating or pain radiating to your arm, jaw, or neck.');
-  }
-  if (hasChest && (hasSOB || hasDizzy) && atRest && noReliefAtRest) {
-    flags.push('You are experiencing chest discomfort with shortness of breath or dizziness that occurs at rest and does not improve with rest.');
-  }
-  if (hasChest && a.Q5 === 'bp_low') {
-    flags.push('You are experiencing chest discomfort while your blood pressure is very low (below 90 systolic).');
-  }
-  if (hasChest && a.Q6 === 'hr_high2') {
-    flags.push('You are experiencing chest discomfort while your heart rate is above 120 beats per minute.');
-  }
-  if (hasChest && a.Q6 === 'hr_low' && hasDizzy) {
-    flags.push('You are experiencing chest discomfort together with a very slow heart rate and dizziness.');
-  }
-
-  return flags;
-}
-
-// Sum the score contribution for a question. Returns { sum, max, items }
-// items is a list of { label, weight, qid } for highlighting reasons.
-function scoreQuestion(qid) {
-  const a = state.answers[qid];
-  const qIdx = QUESTIONS.findIndex(q => q.id === qid);
-  const q = getQuestion(qIdx);
-  const items = [];
-
-  if (q.type === 'slider') {
-    const val = typeof a === 'number' ? a : 0;
-    // Linear: 0.6 per unit. val=1 → 0.6, val=5 → 3.0.
-    const w = Number((val * 0.6).toFixed(2));
-    if (val >= 4) items.push({ label: `Pain intensity ${val}/5`, weight: w, qid });
-    return { sum: w, max: 3, items };
-  }
-
-  if (q.type === 'multi') {
-    const tags = Array.isArray(a) ? a : [];
-    let sum = 0;
-    // Sum top 2 highest weighted selected options to avoid runaway scores
-    const selectedOpts = (q.options || []).filter(o =>
-      tags.includes(o.tag || o.label)
-    );
-    selectedOpts.sort((x, y) => y.w - x.w);
-    const counted = selectedOpts.slice(0, 2);
-    counted.forEach(o => {
-      sum += o.w;
-      if (o.w >= 2) items.push({ label: o.label, weight: o.w, qid });
-    });
-    // Max = sum of top-2 highest weights across all options
-    const sortedAll = [...(q.options || [])].sort((x, y) => y.w - x.w);
-    const max = (sortedAll[0]?.w || 0) + (sortedAll[1]?.w || 0);
-    return { sum, max, items };
-  }
-
-  // single
-  const opt = (q.options || []).find(o => (o.tag || o.label) === a);
-  // If the user picked a "no data" option (not sure / I don't know / no device),
-  // exclude this question from normalization entirely so it doesn't deflate
-  // the overall percentage.
-  if (opt && opt.skip) return { sum: 0, max: 0, items: [] };
-  const max = Math.max(...(q.options || []).filter(o => !o.skip).map(o => o.w), 0);
-  if (!opt) return { sum: 0, max, items: [] };
-  if (opt.w >= 2) items.push({ label: opt.label, weight: opt.w, qid });
-  return { sum: opt.w, max, items };
-}
-
-// Layer 2 — Acute risk: Section 1 + (Q14,Q15,Q16) + (Q17,Q18) + Section 5 except Q27
-const ACUTE_QS = ['Q1','Q2','Q3','Q4','Q5','Q6','Q7','Q8','Q9','Q10',
-                  'Q14','Q15','Q16','Q17','Q18','Q23','Q24','Q25'];
-
-// Layer 3 — Chronic risk: (Q11,Q12,Q13,Q14,Q15,Q16) + Section 3 + Section 4 + Q27
-// Note: Q28 (distance to hospital) is handled separately as a flat penalty on
-// the overall score rather than as part of the chronic normalisation.
-const CHRONIC_QS = ['Q11','Q12','Q13','Q14','Q15','Q16',
-                    'Q17','Q18','Q19','Q20','Q21',
-                    'Q22','Q26'];
-
-// Distance penalty — added directly to the overall score after blending.
-// "Within 10–15 minutes" and "I don't know" contribute 0.
-function computeDistancePenalty() {
-  const a = state.answers.Q27;
-  if (a === 'More than 30 minutes away') return 0.5;
-  if (a === 'I live in a village without specialised care nearby') return 1.0;
-  return 0;
-}
-
-// Acute modifier — flat additive bump on the normalised acute score.
-// Q11 (age) 56–65 or Above 65 raises acute pre-test probability of MI;
-// Q22 "Constantly overwhelmed" is a documented acute trigger for cardiac
-// events (Takotsubo, demand ischemia, plaque rupture). These factors are
-// otherwise only in chronic, so this surfaces their acute relevance.
-function computeAcuteModifier() {
-  let mod = 0;
-  if (state.answers.Q11 === '56 – 65') mod += 0.5;
-  if (state.answers.Q11 === 'Above 65') mod += 1.0;
-  if (state.answers.Q22 === 'Constantly overwhelmed') mod += 0.5;
-  return mod;
-}
-
-function computeScores() {
-  let acuteSum = 0, acuteMax = 0;
-  let chronicSum = 0, chronicMax = 0;
-  const acuteItems = [];
-  const chronicItems = [];
-
-  ACUTE_QS.forEach(qid => {
-    const { sum, max, items } = scoreQuestion(qid);
-    acuteSum += sum;
-    acuteMax += max;
-    acuteItems.push(...items);
-  });
-
-  CHRONIC_QS.forEach(qid => {
-    const { sum, max, items } = scoreQuestion(qid);
-    chronicSum += sum;
-    chronicMax += max;
-    chronicItems.push(...items);
-  });
-
-  const acuteRaw = acuteMax > 0 ? (acuteSum / acuteMax) * 10 : 0;
-  const acute = Math.min(acuteRaw + computeAcuteModifier(), 10);
-  const chronic = chronicMax > 0 ? (chronicSum / chronicMax) * 10 : 0;
-  const distancePenalty = computeDistancePenalty();
-  // Overall = 0.9 × acute + 0.1 × chronic + distance penalty, capped at 10.
-  const rawOverall = 0.9 * acute + 0.1 * chronic + distancePenalty;
-  const overall = Math.min(rawOverall, 10);
-
-  return {
-    acute: Number(acute.toFixed(1)),
-    chronic: Number(chronic.toFixed(1)),
-    distancePenalty,
-    overall: Number(overall.toFixed(1)),
-    acuteItems,
-    chronicItems,
-  };
-}
-
-function getTier(score, redFlags) {
-  if (redFlags.length > 0) return 'urgent';
-  if (score > 8) return 'urgent';
-  if (score > 5) return 'soon';
-  return 'monitor';
-}
-
-/* ============================================================
-   RENDER
-   ============================================================ */
-const app = document.getElementById('app');
-
-function render() {
-  if (state.screen === 'welcome') return renderWelcome();
-  if (state.screen === 'er_warning') return renderErWarning();
-  if (state.screen === 'result') return renderResult();
-  return renderQuestion();
-}
-
-function renderWelcome() {
-  app.innerHTML = `
-    <div class="fade-in pt-8 md:pt-16">
-      <div class="mb-2 text-xs tracking-[0.3em] uppercase" style="color: var(--muted)">Pre-consultation triage</div>
-      <h1 class="font-display text-6xl md:text-7xl leading-none mb-6" style="color: var(--accent)">
-        DilCheck
-      </h1>
-      <p class="text-base md:text-lg leading-relaxed mb-10" style="color: var(--ink)">
-        This tool does not diagnose heart disease. It helps identify symptoms that may require urgent medical attention.
-      </p>
-      <div class="border-t pt-6 mb-10" style="border-color: var(--line)">
-        <div class="text-sm" style="color: var(--muted)">
-          27 short questions · about 4 minutes · no data is stored
-        </div>
-      </div>
-      <button id="start" class="btn-primary px-8 py-3 rounded-full font-medium text-base">
-        Begin assessment →
-      </button>
-    </div>
-  `;
-  document.getElementById('start').onclick = () => {
-    state.screen = 'question';
-    state.qIndex = 0;
-    state.erWarningSeen = false;
-    render();
-  };
-}
-
-function renderErWarning() {
-  const flags = evaluateRedFlags();
-  app.innerHTML = `
-    <div class="fade-in">
-      <div class="mb-2 text-xs tracking-[0.3em] uppercase" style="color: var(--warn)">Important — please read</div>
-      <h1 class="font-display text-4xl md:text-5xl leading-tight mb-4" style="color: var(--warn)">
-        Your symptoms need immediate attention
-      </h1>
-      <p class="text-lg leading-relaxed mb-8" style="color: var(--ink)">
-        Based on what you have shared so far, you should <strong>seek emergency care immediately</strong>. Do not wait to finish this assessment.
-      </p>
-
-      <div class="border rounded-2xl p-5 mb-8" style="background: var(--warn-soft); border-color: var(--warn)">
-        <div class="text-xs uppercase tracking-[0.2em] mb-3" style="color: var(--warn)">Critical signals in your responses</div>
-        <ul class="space-y-2">
-          ${flags.map(f => `
-            <li class="flex items-start gap-3 text-sm" style="color: var(--ink)">
-              <span class="mt-2 w-1 h-1 rounded-full flex-shrink-0" style="background: var(--warn)"></span>
-              <span>${escapeHtml(f)}</span>
-            </li>
-          `).join('')}
-        </ul>
-      </div>
-
-      <p class="text-sm mb-8" style="color: var(--muted)">
-        If you would still like to complete the rest of the questionnaire for a full picture, you can — but please do not delay getting help.
-      </p>
-
-      <div class="flex flex-col sm:flex-row gap-3">
-        <button id="continue-assess" class="btn-primary px-6 py-3 rounded-full font-medium text-sm">
-          Continue assessment
-        </button>
-        <button id="start-over" class="px-6 py-3 rounded-full font-medium text-sm border" style="border-color: var(--line); color: var(--ink); background: #fff">
-          Start over
-        </button>
-      </div>
-    </div>
-  `;
-
-  document.getElementById('continue-assess').onclick = () => {
-    state.qIndex++;
-    state.screen = 'question';
-    render();
-  };
-  document.getElementById('start-over').onclick = () => {
-    state.screen = 'welcome';
-    state.qIndex = 0;
-    state.answers = {};
-    state.erWarningSeen = false;
-    render();
-  };
-}
-
-function renderQuestion() {
-  const q = getQuestion(state.qIndex);
-  const total = QUESTIONS.length;
-  const idx = state.qIndex;
-  const progress = ((idx) / total) * 100;
-  const sectionName = SECTION_NAMES[q.section];
-
-  let inputHtml = '';
-  if (q.type === 'slider') {
-    const val = state.answers[q.id] ?? q.defaultVal;
-    inputHtml = `
-      <div class="mt-8">
-        <input type="range" min="${q.min}" max="${q.max}" value="${val}" id="slider" class="w-full">
-        <div class="flex justify-between mt-3 text-sm" style="color: var(--muted)">
-          <span>${q.leftLabel} (${q.min})</span>
-          <span class="font-display text-2xl" style="color: var(--accent)">${val}</span>
-          <span>${q.rightLabel} (${q.max})</span>
-        </div>
-      </div>
-    `;
-  } else {
-    const selected = state.answers[q.id];
-    // For multi-select questions with an exclusive option (e.g. Q27's "I
-    // don't get much physical activity"), if that exclusive option is
-    // currently selected, all other options become unselectable.
-    const selectedMulti = Array.isArray(selected) ? selected : [];
-    const exclusiveActive = q.type === 'multi' && (q.options || []).some(o =>
-      o.exclusive && selectedMulti.includes(o.tag || o.label)
-    );
-    inputHtml = `
-      <div class="mt-6 space-y-2">
-        ${q.options.map(opt => {
-          const key = opt.tag || opt.label;
-          const isSel = q.type === 'multi'
-            ? selectedMulti.includes(key)
-            : selected === key;
-          const isDisabled = exclusiveActive && !opt.exclusive;
-          return `
-            <button data-key="${escapeHtml(key)}" class="opt option-btn w-full text-left px-4 py-3 rounded-lg ${isSel ? 'selected' : ''} ${isDisabled ? 'disabled' : ''}">
-              ${escapeHtml(opt.label)}
-            </button>
-          `;
-        }).join('')}
-      </div>
-    `;
-  }
-
-  app.innerHTML = `
-    <div class="fade-in">
-      <!-- progress -->
-      <div class="mb-8">
-        <div class="flex items-center justify-between mb-2 text-xs" style="color: var(--muted)">
-          <span class="tracking-[0.2em] uppercase">${sectionName}</span>
-          <span>${idx + 1} / ${total}</span>
-        </div>
-        <div class="h-1 rounded-full" style="background: var(--line)">
-          <div class="progress-fill h-1 rounded-full" style="width: ${progress}%"></div>
-        </div>
-      </div>
-
-      <!-- question -->
-      <h2 class="font-display text-2xl md:text-3xl leading-tight mb-4" style="color: var(--ink)">
-        ${escapeHtml(q.text)}
-      </h2>
-      ${q.type === 'multi' ? `<div class="text-xs mb-2" style="color: var(--muted)">Select all that apply</div>` : ''}
-
-      ${inputHtml}
-
-      <!-- why -->
-      <div class="why-text mt-8 pt-5 border-t" style="border-color: var(--line)">
-        <span class="font-display italic" style="color: var(--accent)">Why we ask: </span>
-        ${escapeHtml(q.why)}
-      </div>
-
-      <!-- navigation -->
-      <div class="mt-10 flex items-center justify-between">
-        <button id="back" class="btn-ghost text-sm font-medium ${idx === 0 ? 'invisible' : ''}">
-          ← Back
-        </button>
-        <button id="next" class="btn-primary px-6 py-2.5 rounded-full font-medium text-sm" ${isAnswered(q.id) ? '' : 'disabled'}>
-          ${idx === total - 1 ? 'See result' : 'Next →'}
-        </button>
-      </div>
-    </div>
-  `;
-
-  // Wire up
-  if (q.type === 'slider') {
-    const slider = document.getElementById('slider');
-    state.answers[q.id] = state.answers[q.id] ?? q.defaultVal;
-    slider.oninput = (e) => {
-      state.answers[q.id] = Number(e.target.value);
-      renderQuestion();
-    };
-  } else {
-    document.querySelectorAll('.option-btn').forEach(btn => {
-      btn.onclick = () => {
-        const key = btn.dataset.key;
-        const opt = q.options.find(o => (o.tag || o.label) === key);
-        if (q.type === 'single') {
-          state.answers[q.id] = key;
-          renderQuestion();
-        } else {
-          let arr = state.answers[q.id] || [];
-          if (opt && opt.exclusive) {
-            arr = arr.includes(key) ? [] : [key];
-          } else {
-            if (arr.includes(key)) {
-              arr = arr.filter(k => k !== key);
-            } else {
-              // remove any exclusive
-              const excl = q.options.filter(o => o.exclusive).map(o => o.tag || o.label);
-              arr = arr.filter(k => !excl.includes(k));
-              arr.push(key);
-            }
-          }
-          state.answers[q.id] = arr;
-          renderQuestion();
-        }
-      };
-    });
-  }
-
-  document.getElementById('back').onclick = () => {
-    if (state.qIndex > 0) {
-      state.qIndex--;
-      render();
+  // Q1 ↔ Q2 conditional cleanup
+  if(q.id==='q2'){
+    const noChestOpt = 'I do not have chest discomfort';
+    if(answers.q1==='Yes' && answers.q2===noChestOpt){
+      delete answers.q2;
     }
-  };
-  document.getElementById('next').onclick = () => {
-    if (!isAnswered(q.id)) return;
-    if (state.qIndex < total - 1) {
-      // Premature ER warning: after completing Section 1 (Q10), check Layer 1.
-      // If a red flag fires and we haven't shown the warning yet, interrupt.
-      if (q.id === 'Q10' && !state.erWarningSeen) {
-        const flags = evaluateRedFlags();
-        if (flags.length > 0) {
-          state.erWarningSeen = true;
-          state.screen = 'er_warning';
-          render();
-          return;
+    if(answers.q1==='No' && answers.q2 && answers.q2!==noChestOpt){
+      delete answers.q2;
+    }
+  }
+
+  const pct = Math.round(((currentQ+1)/questions.length)*100);
+  document.getElementById('q-count').textContent = `Question ${currentQ+1} of ${questions.length}`;
+  document.getElementById('q-pct').textContent = pct+'%';
+  document.getElementById('progress-fill').style.width = pct+'%';
+
+  const section = getSection(currentQ);
+  document.getElementById('section-header').innerHTML =
+    `<div class="section-tag"><span class="section-dot"></span>${section}</div>`;
+
+  const pills = document.getElementById('step-pills');
+  pills.innerHTML = questions.map((qq,i)=>{
+    let cls = i < currentQ ? 'pill done' : i===currentQ ? 'pill active' : 'pill';
+    let badge = i < currentQ ? '<span class="pill-check">✓</span>' : '';
+    return `<div class="${cls}">${qq.shortName}${badge}</div>`;
+  }).join('');
+  setTimeout(()=>{
+    const activePill = pills.querySelectorAll('.pill')[currentQ];
+    if(activePill) activePill.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
+  },80);
+
+  const body = document.getElementById('q-body');
+  let html = `<div class="q-text">${q.text}</div>`;
+
+  if(q.type==='yn'){
+    html += `<div class="q-sub"><span class="sub-chip">Single choice</span></div><div class="options-list" id="opts-container">`;
+    ['Yes','No'].forEach((opt)=>{
+      const sel = answers[q.id]===opt?'selected':'';
+      html += `<div class="option-item ${sel}" data-val="${opt}" onclick="selectSingle(this)">
+        <div class="radio-dot"><div class="radio-dot-inner"></div></div>${opt}</div>`;
+    });
+    html += `</div>`;
+  } else if(q.type==='single'){
+    html += `<div class="q-sub"><span class="sub-chip">Single choice</span></div><div class="options-list" id="opts-container">`;
+    q.options.forEach((opt,idx)=>{
+      const sel = answers[q.id]===opt?'selected':'';
+      // Q2 conditional disabling
+      let isDisabled = false;
+      let noteText = '';
+      if(q.id==='q2'){
+        const isNoChest = opt==='I do not have chest discomfort';
+        if(answers.q1==='Yes' && isNoChest){
+          isDisabled = true;
+          noteText = 'Q1 was Yes';
+        } else if(answers.q1==='No' && !isNoChest){
+          isDisabled = true;
+          noteText = 'Q1 was No';
         }
       }
-      state.qIndex++;
-      render();
-    } else {
-      state.screen = 'result';
-      render();
-    }
-  };
+      const disabledCls = isDisabled ? 'disabled-opt' : '';
+      const clickHandler = isDisabled ? '' : 'onclick="selectSingle(this)"';
+      const note = isDisabled ? `<span class="disabled-note">${noteText}</span>` : '';
+      html += `<div class="option-item ${sel} ${disabledCls}" data-val="${escapeAttr(opt)}" ${clickHandler}>
+        <div class="radio-dot"><div class="radio-dot-inner"></div></div>
+        <span style="flex:1">${opt}</span>${note}</div>`;
+    });
+    html += `</div>`;
+  } else if(q.type==='multi'){
+    const maxSel = q.maxSelect || q.options.length;
+    const subText = q.maxSelect ? `Select up to ${q.maxSelect}` : 'Select all that apply';
+    html += `<div class="q-sub"><span class="sub-chip">${subText}</span></div><div class="options-list" id="opts-container">`;
+    const sel = answers[q.id]||[];
+    q.options.forEach((opt)=>{
+      const isSelected = sel.includes(opt);
+      const isNone = opt===q.noneOption;
+      html += `<div class="option-item ${isSelected?'selected':''}" data-val="${escapeAttr(opt)}" data-isnone="${isNone}" data-maxsel="${maxSel}" onclick="selectMulti(this)">
+        <div class="checkbox-dot"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>${opt}</div>`;
+    });
+    html += `</div>`;
+  } else if(q.type==='text'){
+    const val = answers[q.id]||'';
+    html += `<div class="q-sub"><span class="sub-chip">Type your answer</span></div>
+      <div class="age-input-wrap">
+        <input class="age-input" type="${q.inputType||'text'}" placeholder="${q.placeholder||''}" value="${val}" id="text-input" min="1" max="120" oninput="handleTextInput('${q.id}',this.value)">
+        <span class="age-input-label">years</span>
+      </div>`;
+  }
+  html += `<div class="edu-box">
+    <div class="edu-box-label">
+      <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 5.5v3M8 10.5v.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      Why are we asking this?
+    </div>
+    <p>${q.edu}</p>
+  </div>`;
+  body.innerHTML = html;
+  updateNextBtn();
+  window.scrollTo(0,0);
 }
 
-function renderResult() {
-  const redFlags = evaluateRedFlags();
-  const scores = computeScores();
-  const tier = getTier(scores.overall, redFlags);
+function escapeAttr(s){return s.replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function decodeAttr(s){return s.replace(/&quot;/g,'"').replace(/&#39;/g,"'")}
 
-  const tierContent = {
-    urgent: {
-      label: 'Urgent consultation',
-      title: redFlags.length > 0
-        ? 'Your symptoms suggest you should seek emergency care now'
-        : 'Your overall risk is high — please see a doctor without delay',
-      action: 'Seek emergency care immediately.',
-      cls: 'tier-urgent',
-    },
-    soon: {
-      label: 'Consult a doctor in 24 – 48 hours',
-      title: 'Your responses suggest you should see a doctor soon',
-      action: 'Consult a doctor within 24–48 hours. Seek emergency care if symptoms worsen.',
-      cls: 'tier-soon',
-    },
-    monitor: {
-      label: 'Home monitoring',
-      title: 'Your responses suggest home monitoring for now',
-      action: 'Keep an eye on how you feel. If your symptoms get worse, become more frequent, or new symptoms appear — repeat this check or consult a doctor. Continue any medication or routine your doctor has already advised.',
-      cls: 'tier-monitor',
-    },
-  }[tier];
-
-  // The result page now shows only critical signals (Layer 1 red flags) as
-  // additional context — the scoring-derived items have been removed per spec.
-  const findingsHtml = '';
-
-  // Score bar
-  const overall = scores.overall;
-  const scoreColor = tier === 'urgent' ? 'var(--warn)' : tier === 'soon' ? 'var(--amber)' : 'var(--accent)';
-  const hasRedFlags = redFlags.length > 0;
-
-  // When red flags fire, lead with the action and the critical signals.
-  // The numeric score is shown afterwards as supporting context — it can be
-  // low even when red flags trigger urgency, and we don't want that to feel
-  // contradictory.
-  const criticalSignalsHtml = hasRedFlags ? `
-    <div class="border rounded-2xl p-5 mb-8" style="background: var(--warn-soft); border-color: var(--warn)">
-      <div class="text-xs uppercase tracking-[0.2em] mb-3" style="color: var(--warn)">Critical signals in your responses</div>
-      <ul class="space-y-2">
-        ${redFlags.map(f => `
-          <li class="flex items-start gap-3 text-sm" style="color: var(--ink)">
-            <span class="mt-2 w-1 h-1 rounded-full flex-shrink-0" style="background: var(--warn)"></span>
-            <span>${escapeHtml(f)}</span>
-          </li>
-        `).join('')}
-      </ul>
-    </div>
-  ` : '';
-
-  const actionHtml = `
-    <div class="mb-2">
-      <div class="text-xs uppercase tracking-[0.2em] mb-2" style="color: var(--muted)">What to do next</div>
-      <p class="${hasRedFlags ? 'text-lg' : 'text-base'} leading-relaxed" style="color: var(--ink)">${escapeHtml(tierContent.action)}</p>
-    </div>
-  `;
-
-  const scoreHtml = `
-    <div class="${hasRedFlags ? 'mt-10 pt-8 border-t' : 'mb-8'}" ${hasRedFlags ? 'style="border-color: var(--line)"' : ''}>
-      ${hasRedFlags ? `<div class="text-xs uppercase tracking-[0.2em] mb-3" style="color: var(--muted)">Risk score (for reference)</div>` : ''}
-      <div class="flex items-end justify-between mb-3">
-        <div>
-          ${!hasRedFlags ? `<div class="text-xs uppercase tracking-[0.2em] mb-1" style="color: var(--muted)">Overall risk score</div>` : ''}
-          <div class="font-display ${hasRedFlags ? 'text-3xl' : 'text-5xl'}" style="color: ${scoreColor}">${overall.toFixed(1)}<span class="${hasRedFlags ? 'text-lg' : 'text-2xl'}" style="color: var(--muted)">/10</span></div>
-        </div>
-        <div class="text-right text-sm" style="color: var(--muted)">
-          <div>Acute: <span style="color: var(--ink)">${scores.acute.toFixed(1)}</span></div>
-          <div>Chronic: <span style="color: var(--ink)">${scores.chronic.toFixed(1)}</span></div>
-          ${scores.distancePenalty > 0 ? `<div>Distance: <span style="color: var(--ink)">+${scores.distancePenalty.toFixed(1)}</span></div>` : ''}
-        </div>
-      </div>
-      <div class="h-2 rounded-full relative" style="background: var(--line)">
-        <div class="h-2 rounded-full" style="width: ${overall * 10}%; background: ${scoreColor}"></div>
-        <div class="absolute top-0 h-2 w-px" style="left: 50%; background: rgba(0,0,0,0.2)"></div>
-        <div class="absolute top-0 h-2 w-px" style="left: 80%; background: rgba(0,0,0,0.2)"></div>
-      </div>
-      <div class="flex text-[10px] uppercase tracking-wider mt-1.5" style="color: var(--muted)">
-        <span style="width: 50%">Monitor</span>
-        <span style="width: 30%">See doctor soon</span>
-        <span>Urgent</span>
-      </div>
-      ${hasRedFlags ? `<p class="text-xs mt-3" style="color: var(--muted)">Your overall risk score may look moderate, but the critical signals above mean you should still seek emergency care immediately.</p>` : ''}
-    </div>
-  `;
-
-  app.innerHTML = `
-    <div class="fade-in">
-      <div class="mb-2 text-xs tracking-[0.3em] uppercase" style="color: var(--muted)">Result</div>
-
-      <!-- tier banner -->
-      <div class="${tierContent.cls} border rounded-2xl p-5 mb-8">
-        <div class="text-xs uppercase tracking-[0.2em] mb-1 opacity-80">${tierContent.label}</div>
-        <div class="font-display text-2xl md:text-3xl leading-tight">${tierContent.title}</div>
-      </div>
-
-      ${hasRedFlags
-        ? criticalSignalsHtml + actionHtml + scoreHtml
-        : scoreHtml + actionHtml}
-
-      ${findingsHtml}
-
-      <!-- disclaimer -->
-      <div class="mt-10 pt-6 border-t text-xs leading-relaxed" style="border-color: var(--line); color: var(--muted)">
-        DilCheck is a triage tool, not a diagnosis. It does not provide medical or medicinal advice. Only a qualified doctor can evaluate your condition.
-      </div>
-
-      <div class="mt-8 flex gap-3">
-        <button id="restart" class="btn-ghost text-sm font-medium">← Start over</button>
-      </div>
-    </div>
-  `;
-
-  document.getElementById('restart').onclick = () => {
-    state.screen = 'welcome';
-    state.qIndex = 0;
-    state.answers = {};
-    state.erWarningSeen = false;
-    render();
-  };
+function selectSingle(el){
+  if(el.classList.contains('disabled-opt')) return;
+  const q = questions[currentQ];
+  const val = decodeAttr(el.dataset.val);
+  answers[q.id] = val;
+  document.querySelectorAll('#opts-container .option-item').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  updateNextBtn();
 }
 
-/* ============================================================
-   UTILS
-   ============================================================ */
-function escapeHtml(s) {
-  if (s == null) return '';
-  return String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
+function selectMulti(el){
+  const q = questions[currentQ];
+  const val = decodeAttr(el.dataset.val);
+  const isNone = el.dataset.isnone==='true';
+  const maxSel = parseInt(el.dataset.maxsel)||q.options.length;
+  if(!answers[q.id]) answers[q.id]=[];
+  let arr = answers[q.id];
+  if(isNone){
+    if(arr.includes(val)){answers[q.id]=[];}
+    else{answers[q.id]=[val];}
+  } else {
+    arr = arr.filter(x=>x!==q.noneOption);
+    const idx = arr.indexOf(val);
+    if(idx>-1){arr.splice(idx,1);}
+    else if(arr.length<maxSel){arr.push(val);}
+    answers[q.id] = arr;
+  }
+  document.querySelectorAll('#opts-container .option-item').forEach(e=>{
+    const v = decodeAttr(e.dataset.val);
+    if(answers[q.id].includes(v)){e.classList.add('selected');}
+    else{e.classList.remove('selected');}
+  });
+  updateNextBtn();
 }
 
-render();
+function handleTextInput(qid, val){
+  answers[qid] = val;
+  updateNextBtn();
+}
+
+function updateNextBtn(){
+  const q = questions[currentQ];
+  const btn = document.getElementById('btn-next-q');
+  let valid = false;
+  if(q.type==='yn'||q.type==='single') valid = !!answers[q.id];
+  else if(q.type==='multi') valid = !!(answers[q.id] && answers[q.id].length>0);
+  else if(q.type==='text'){
+    const v = answers[q.id];
+    valid = !!(v && v.toString().trim()!=='' && parseInt(v)>0 && parseInt(v)<=120);
+  }
+  btn.disabled = !valid;
+  btn.innerHTML = (currentQ===questions.length-1 ? 'View results' : 'Continue') + ' <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+
+function nextQ(){
+  if(currentQ<questions.length-1){currentQ++;renderQuestion();}
+  else{showResults();}
+}
+function prevQ(){
+  if(currentQ>0){currentQ--;renderQuestion();}
+  else{goTo('screen-emergency');}
+}
+
+function generateFindings(){
+  const a = answers;
+  const findings = [];
+  const chest_pressure = a.q1==='Yes';
+  const timing = a.q2;
+  const exertional = timing==='During physical activity (walking, climbing or exercising)';
+  const at_rest = timing==='Even while resting or sleeping';
+  const unpredictable = timing==='It comes and goes unpredictably';
+  const radiation = a.q3==='Yes';
+  const sob = a.q4==='Yes';
+  const q5 = a.q5||[]; const q6 = a.q6||[];
+  const age = parseInt(a.q7)||0;
+  const sex = a.q8; const family = a.q9==='Yes';
+  const q10 = a.q10||[];
+  const duration = a.q11; const progression = a.q12;
+
+  if(chest_pressure && exertional) findings.push({level:'high',label:'Symptom finding',text:'Patient reports exertional chest discomfort with crushing or pressure-like quality.'});
+  if(chest_pressure && at_rest) findings.push({level:'high',label:'Urgent symptom',text:'Patient reports chest discomfort occurring at rest or during sleep — warrants prompt medical evaluation.'});
+  if(chest_pressure && unpredictable) findings.push({level:'high',label:'Symptom finding',text:'Patient reports unpredictable episodes of chest pressure or heaviness.'});
+  if(radiation) findings.push({level:'high',label:'Symptom finding',text:'Patient reports discomfort radiating to the arms, neck, jaw, or upper back — a recognised warning sign.'});
+  if(sob) findings.push({level:'moderate',label:'Symptom finding',text:'Patient reports unusual shortness of breath during everyday activities or at rest.'});
+  const q5n = q5.filter(x=>x!=='None of these');
+  if(q5n.length>0) findings.push({level:'moderate',label:'Breathing / fluid symptoms',text:'Patient reports: '+q5n.join('; ')+'.'});
+  const q6n = q6.filter(x=>x!=='None of these');
+  if(q6n.length>0) findings.push({level:'moderate',label:'Associated symptoms',text:'Patient reports: '+q6n.join('; ')+'.'});
+  if(age>=65) findings.push({level:'info',label:'Age',text:'Patient is aged '+age+'. Atypical symptom presentation is more common in older adults.'});
+  else if(age>0) findings.push({level:'info',label:'Age',text:'Patient is aged '+age+'.'});
+  if(sex) findings.push({level:'info',label:'Biological sex',text:'Patient identifies as '+sex.toLowerCase()+(sex==='Female'?'. Female patients may present with atypical cardiac symptoms including fatigue, nausea, and jaw or back pain without prominent chest discomfort.':'.')});
+  if(family) findings.push({level:'moderate',label:'Family history',text:'Patient reports a first-degree relative diagnosed with heart disease within the early-onset cut-offs (<55 male, <65 female) — significantly elevates personal risk.'});
+  const conditions = q10.filter(x=>x!=='None of these');
+  if(conditions.length>0) findings.push({level:'moderate',label:'Medical history',text:'Patient has been diagnosed with: '+conditions.join('; ')+'.'});
+  if(duration && duration!=='Not applicable') findings.push({level:'info',label:'Symptom duration',text:'Patient reports symptoms have been present for: '+duration+'.'});
+  if(progression && progression!=='Not applicable'){
+    const isWorse = progression==='Gradually worsening' || progression==='Rapidly worsening';
+    findings.push({level:isWorse?'moderate':'info',label:'Symptom progression',text:'Patient reports symptoms are '+progression.toLowerCase()+(progression==='Rapidly worsening'?' — rapidly progressive symptoms warrant prompt evaluation.':'.')});
+  }
+  if(findings.length===0) findings.push({level:'info',label:'Assessment',text:'No significant cardiac symptom patterns identified from responses.'});
+  return findings;
+}
+
+function showResults(){
+  const now = new Date();
+  document.getElementById('report-date').textContent = now.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  goTo('screen-results');
+}
+
+function downloadPDF(){
+  try {
+    if(!window.jspdf){alert('PDF library is still loading. Please try again in a moment.');return;}
+    const {jsPDF} = window.jspdf;
+    const doc = new jsPDF();
+    const now = new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+    const findings = generateFindings();
+    doc.setFillColor(15,61,92);doc.rect(0,0,210,42,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(22);doc.setFont('helvetica','bold');
+    doc.text('Dilcheck',14,20);
+    doc.setFontSize(10);doc.setFont('helvetica','normal');doc.setTextColor(180,200,220);
+    doc.text('Pre-consultation cardiac triage report',14,28);
+    doc.setFontSize(8);doc.text('Generated: '+now,14,36);
+    let y = 56;
+    doc.setFontSize(11);doc.setFont('helvetica','bold');doc.setTextColor(15,61,92);
+    doc.text('For your consultation',14,y); y+=7;
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(60,80,100);
+    const msg = 'Please book an online or in-person consultation with your doctor and share this report. A qualified clinician can review your symptoms in context. Seek emergency care immediately if your symptoms become worse.';
+    const msgLines = doc.splitTextToSize(msg,182);
+    doc.text(msgLines,14,y); y+=msgLines.length*5+8;
+    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(15,61,92);
+    doc.text('Clinical findings',14,y); y+=7;
+    findings.forEach(f=>{
+      const lines = doc.splitTextToSize(f.text,170);
+      const boxH = 8 + lines.length*5;
+      if(y+boxH > 275){doc.addPage();y=20;}
+      let col = f.level==='high'?[193,58,36]:f.level==='moderate'?[139,96,16]:[24,95,165];
+      let bg = f.level==='high'?[255,240,237]:f.level==='moderate'?[252,243,222]:[235,242,250];
+      doc.setFillColor(...bg);doc.roundedRect(14,y-2,182,boxH+4,2,2,'F');
+      doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor(...col);
+      doc.text(f.label.toUpperCase(),18,y+3); y+=8;
+      doc.setFontSize(10);doc.setFont('helvetica','normal');doc.setTextColor(40,55,70);
+      doc.text(lines,18,y); y+=lines.length*5+6;
+    });
+    if(y>250){doc.addPage();y=20;}
+    y+=4;doc.setDrawColor(220,225,232);doc.line(14,y,196,y); y+=6;
+    doc.setFontSize(8);doc.setTextColor(150,160,170);
+    const disc = 'This report is generated by Dilcheck, a pre-consultation triage tool. It is not a diagnostic document and cannot confirm or rule out any medical condition. Always consult a qualified healthcare professional for medical advice.';
+    const discLines = doc.splitTextToSize(disc,182);
+    doc.text(discLines,14,y);
+    doc.save('Dilcheck_Report_'+now.replace(/ /g,'_')+'.pdf');
+  } catch(err){
+    console.error('PDF error:',err);
+    alert('There was a problem generating the PDF: '+err.message);
+  }
+}
+
+function restartApp(){answers={};currentQ=0;goTo('screen-splash');}
 </script>
 </body>
 </html>
